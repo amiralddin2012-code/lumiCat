@@ -97,7 +97,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                                 else if (total.x<0f) {
                                     engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() }
                                 } else {
-                                    engine.startVideo { ok,msg -> if(ok && msg=="Recording") recording=true; if(msg!=null && msg!="Recording") Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() }
+                                    engine.startVideo { ok,msg -> if(ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true; if(msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() }
                                 }
                             }
                             startPoint.y > size.height*0.72f && total.y < -90f -> showColors=true
