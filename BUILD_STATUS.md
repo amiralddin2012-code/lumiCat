@@ -1,11 +1,11 @@
-# Build verification status
+# Build status
 
-- Source tree and Android resources are generated.
-- Application ID: com.lumicat.app; minSdk 24; targetSdk 34; compileSdk 35.
-- Manifest requests CAMERA only; images and videos are saved through MediaStore.
+- Android project sources and resources uploaded to this repository.
+- Application ID: `com.lumicat.app`; minSdk 24; targetSdk 34; compileSdk 35.
+- Manifest requests CAMERA only; media is saved through MediaStore.
 - CameraX Preview, ImageCapture and VideoCapture use cases are wired to the Activity lifecycle.
-- Fixed the light-layer hit-testing issue in the updated local archive: the background now belongs to the gesture surface instead of covering it.
-- Preview dimensions use the requested 7% / 9:16 formula from Compose window bounds.
-- Not compiled or device-tested: no usable Gradle executable/wrapper or Android SDK is installed in this environment. No APK is claimed.
-- Pre-release work: validate slow-swipe recording stop semantics, migrate remaining inline UI copy to localized resources, test CameraX rebinding/permission denial and run API 24/28/34 device tests.
-- Recommended build environment: JDK 17, Android Gradle Plugin 8.7.3, Gradle 8.9, Android SDK Platform 35.
+- The main light surface is also the gesture surface (no opaque light overlay above the gesture detector).
+- Preview size uses the requested 7% / 9:16 calculation.
+- GitHub Actions workflow added to compile `:app:assembleDebug` and publish the APK as an artifact.
+- Local environment does not provide an Android SDK or usable Gradle installation, so no local APK build is claimed.
+- Release gate: inspect GitHub Actions result and run camera/permission/gesture tests on physical devices.
