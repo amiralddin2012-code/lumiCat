@@ -35,7 +35,7 @@ class CameraEngine(private val context: Context, private val owner: LifecycleOwn
                 provider.bindToLifecycle(owner, selector, preview, capture, video)
                 imageCapture = capture; videoCapture = video
                 onReady(true, null)
-            } catch (e: Exception) { onReady(false, e.localizedMessage ?: "Camera is busy") }
+            } catch (e: Exception) { onReady(false, e.localizedMessage ?: context.getString(com.lumicat.app.R.string.camera_busy)) }
         }, executor)
     }
 
@@ -46,12 +46,12 @@ class CameraEngine(private val context: Context, private val owner: LifecycleOwn
     fun isFront() = selector == CameraSelector.DEFAULT_FRONT_CAMERA
 
     fun takePhoto(onResult: (Boolean, String?) -> Unit) {
-        val capture = imageCapture ?: return onResult(false, "Camera is not ready")
+        val capture = imageCapture ?: return onResult(false, context.getString(com.lumicat.app.R.string.camera_not_ready))
         val name = "lumiCat_${stamp()}.jpg"
         val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg"); if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/lumiCat") }
         val options = ImageCapture.OutputFileOptions.Builder(context.contentResolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values).build()
         capture.takePicture(options, executor, object : ImageCapture.OnImageSavedCallback {
-            override fun onImageSaved(result: ImageCapture.OutputFileResults) = onResult(true, "Photo saved")
+            override fun onImageSaved(result: ImageCapture.OutputFileResults) = onResult(true, context.getString(com.lumicat.app.R.string.photo_saved))
             override fun onError(exception: ImageCaptureException) = onResult(false, exception.localizedMessage)
         })
     }
@@ -63,8 +63,8 @@ class CameraEngine(private val context: Context, private val owner: LifecycleOwn
         val options = MediaStoreOutputOptions.Builder(context.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
         recording = video.output.prepareRecording(context, options).start(executor) { event ->
             when (event) {
-                is VideoRecordEvent.Start -> onResult(true, "Recording")
-                is VideoRecordEvent.Finalize -> { recording = null; onResult(!event.hasError(), if (event.hasError()) "Video save failed" else "Video saved") }
+                is VideoRecordEvent.Start -> onResult(true, context.getString(com.lumicat.app.R.string.recording_status))
+                is VideoRecordEvent.Finalize -> { recording = null; onResult(!event.hasError(), if (event.hasError()) context.getString(com.lumicat.app.R.string.video_save_failed) else context.getString(com.lumicat.app.R.string.video_saved)) }
             }
         }
     }
