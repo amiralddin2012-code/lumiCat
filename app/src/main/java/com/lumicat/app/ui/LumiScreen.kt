@@ -163,7 +163,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Text(stringResource(com.lumicat.app.R.string.swipe_down_close),fontSize=11.sp,color=Color.Gray,modifier=Modifier.align(Alignment.CenterHorizontally))
             }
         }
-        if(showHelp) AlertDialog(onDismissRequest={showHelp=false},confirmButton={TextButton(onClick={showHelp=false}){Text("Got it")}},title={Text(stringResource(com.lumicat.app.R.string.how_to_shoot))},text={Text(stringResource(com.lumicat.app.R.string.help_text))})
-        if(showAbout) AlertDialog(onDismissRequest={showAbout=false},confirmButton={TextButton(onClick={showAbout=false}){Text("Close")}},title={Text(stringResource(com.lumicat.app.R.string.about))},text={Text(stringResource(com.lumicat.app.R.string.about_text,"1.1.0",2))})
+        if(showHelp) AlertDialog(onDismissRequest={showHelp=false},confirmButton={TextButton(onClick={showHelp=false}){Text(stringResource(com.lumicat.app.R.string.close))}},title={Text(stringResource(com.lumicat.app.R.string.how_to_shoot))},text={Text(stringResource(com.lumicat.app.R.string.help_text))})
+        if(showAbout) AlertDialog(onDismissRequest={showAbout=false},confirmButton={TextButton(onClick={showAbout=false}){Text(stringResource(com.lumicat.app.R.string.close))}},title={Text(stringResource(com.lumicat.app.R.string.about))},text={Text(stringResource(com.lumicat.app.R.string.about_text,"1.1.0",2))})
     }
 }
