@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import com.lumicat.app.data.Preferences
 import com.lumicat.app.ui.LumiScreen
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Preferences
@@ -29,6 +30,13 @@ class MainActivity : AppCompatActivity() {
         originalBrightness = window.attributes.screenBrightness
         cameraGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         if (!cameraGranted) permission.launch(Manifest.permission.CAMERA)
+        // Restore the saved app locale once only; never overwrite a language the user just selected.
+        lifecycleScope.launch {
+            val savedLocale = prefs.flow.first().language
+            if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLocale))
+            }
+        }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
