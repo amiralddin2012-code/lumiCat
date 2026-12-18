@@ -1,0 +1,1 @@
+<resources><style name="Theme.LumiCat" parent="Theme.AppCompat.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:windowLightNavigationBar">false</item><item name="android:navigationBarColor">#080812</item><item name="android:statusBarColor">#080812</item><item name="android:windowActionModeOverlay">true</item></style></resources>
