@@ -82,15 +82,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         val previewW=sqrt(.07f * sw.value * sh.value * 9f / 16f).dp
         val previewH=previewW*16f/9f
         // The light fill and gesture detector share the same surface.
-        Box(Modifier.fillMaxSize().background(light).pointerInput(showColors,showSettings,recording) {
-            if (!showColors && !showSettings) {
-                detectTapGestures(onDoubleTap={ if(!recording) engine.takePhoto { ok,msg -> Toast.makeText(context,msg ?: "",Toast.LENGTH_SHORT).show() } else { engine.stopVideo(); recording=false } }, onPress={
-                    val job=scope.launch { for(i in 1..50) { delay(100); pressProgress=i/50f }; if(!recording) engine.startVideo { ok,msg -> if(ok && msg=="Recording") recording=true; if(msg!=null && msg!="Recording") Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() } }
-                    tryAwaitRelease(); job.cancel(); pressProgress=0f
-                    if(recording) { engine.stopVideo(); recording=false }
-                })
-            }
-        }.pointerInput(showColors,showSettings,recording) {
+        Box(Modifier.fillMaxSize().background(light).pointerInput(showColors,showSettings,recording,pref.captureMode) {
             if (!showColors && !showSettings) {
                 var startedAt=0L
                 var startPoint=Offset.Zero
@@ -100,9 +92,16 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                     onDragEnd={
                         val elapsed=System.currentTimeMillis()-startedAt
                         when {
+                            pref.captureMode=="swipe" && kotlin.math.abs(total.x)>90f -> {
+                                if (recording) { engine.stopVideo(); recording=false }
+                                else if (total.x<0f) {
+                                    engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    engine.startVideo { ok,msg -> if(ok && msg=="Recording") recording=true; if(msg!=null && msg!="Recording") Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() }
+                                }
+                            }
                             startPoint.y > size.height*0.72f && total.y < -90f -> showColors=true
                             startPoint.y < size.height*0.22f && total.y > 90f -> showSettings=true
-                            // Horizontal swipe actions are intentionally disabled. Use the shutter button.
                         }
                     },
                     onDrag={ change,amount -> total += amount; change.consume() }
@@ -110,7 +109,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         })
         // Camera preview: computed to occupy 7% of available screen area, 9:16 portrait.
-        Box(Modifier.align(Alignment.TopEnd).padding(top=58.dp,end=12.dp).size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(1.dp,Color.White.copy(.8f),RoundedCornerShape(16.dp))) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(1.dp,Color.White.copy(.8f),RoundedCornerShape(16.dp))) {
             AndroidView(factory={ ctx -> PreviewView(ctx).apply { layoutParams=ViewGroup.LayoutParams(-1,-1); scaleType=PreviewView.ScaleType.FILL_CENTER; implementationMode=PreviewView.ImplementationMode.COMPATIBLE; previewRef=Preview.Builder().build().also { it.setSurfaceProvider(surfaceProvider) } } }, modifier=Modifier.fillMaxSize(), update={ view ->
                 if(previewRef==null) previewRef=Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
                 view.scaleX=if(pref.mirror && engine.isFront()) -1f else 1f
@@ -119,10 +118,12 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             if(!cameraReady) Box(Modifier.fillMaxSize().background(Color.Black.copy(.35f)),Alignment.Center) { if(cameraGranted) CircularProgressIndicator(color=Color.White,strokeWidth=2.dp,modifier=Modifier.size(24.dp)) else Icon(Icons.Default.NoPhotography,null,tint=Color.White) }
             Box(Modifier.fillMaxSize().clickable { previewRef?.let { engine.toggleCamera(it,pref.quality) { ok,msg -> cameraReady=ok; cameraError=msg } } })
         }
-        // Shutter: tap for photo, press-and-hold for video.
-        Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(62.dp).clip(CircleShape).background(Color.White.copy(.92f)).border(2.dp,Color(0xFF9B55E8),CircleShape).pointerInput(recording) {
-            detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false}else engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: "Photo saved",Toast.LENGTH_SHORT).show() } },onLongPress={ if(!recording) engine.startVideo { ok,msg -> if(ok && msg=="Recording") recording=true; if(msg!=null && msg!="Recording") Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() } })
-        },Alignment.Center) { Icon(if(recording) Icons.Default.Stop else Icons.Default.CameraAlt,null,tint=Color(0xFF30203C)) }
+        // The shutter is visible only in button mode; swipe mode uses horizontal gestures instead.
+        if(pref.captureMode=="button") {
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(62.dp).clip(CircleShape).background(Color.White.copy(.92f)).border(2.dp,Color(0xFF9B55E8),CircleShape).pointerInput(recording) {
+                detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false}else engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() } },onLongPress={ if(!recording) engine.startVideo { ok,msg -> if(ok && msg=="Recording") recording=true; if(msg!=null && msg!="Recording") Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() } })
+            },Alignment.Center) { Icon(if(recording) Icons.Default.Stop else Icons.Default.CameraAlt,null,tint=Color(0xFF30203C)) }
+        }
         if(recording) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=88.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(Color.Red,CircleShape)); Spacer(Modifier.width(5.dp)); Text("REC ${seconds}s",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.background(Color.Black.copy(.55f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp, vertical=3.dp)) }
         if(cameraError!=null) Text(cameraError!!,Modifier.align(Alignment.TopCenter).padding(12.dp).background(Color.Black.copy(.55f),RoundedCornerShape(10.dp)).padding(8.dp),color=Color.White,fontSize=12.sp)
         IconButton(onClick={showSettings=true},modifier=Modifier.align(Alignment.TopEnd).padding(10.dp).background(Color.Black.copy(.12f),CircleShape)) { Icon(Icons.Default.Tune,null,tint=Color.DarkGray) }
@@ -132,6 +133,12 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Text(stringResource(com.lumicat.app.R.string.settings),fontWeight=FontWeight.Bold,fontSize=19.sp)
                 var langMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={langMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.language)} · ${pref.language}") }; DropdownMenu(expanded=langMenu,onDismissRequest={langMenu=false}) { listOf("ar" to "العربية","en" to "English","es" to "Español","fr" to "Français","de" to "Deutsch","zh-CN" to "简体中文").forEach { (code,label)-> DropdownMenuItem(text={Text(label)},onClick={langMenu=false; AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code)); scope.launch { prefs.language(code) }} ) } } }
+                Text(stringResource(com.lumicat.app.R.string.capture_method),fontWeight=FontWeight.SemiBold)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick={scope.launch{prefs.captureMode("button")}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(pref.captureMode=="button") Color(0xFFE9D9FF) else Color.Transparent)) { Text(stringResource(com.lumicat.app.R.string.capture_buttons)) }
+                    OutlinedButton(onClick={scope.launch{prefs.captureMode("swipe")}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(pref.captureMode=="swipe") Color(0xFFE9D9FF) else Color.Transparent)) { Text(stringResource(com.lumicat.app.R.string.capture_swipe)) }
+                }
+                Text(stringResource(com.lumicat.app.R.string.capture_mode_help),fontSize=11.sp,color=Color.Gray)
                 Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.mirror_camera),Modifier.weight(1f)); Switch(pref.mirror,{ scope.launch { prefs.mirror(it) } }) }
                 Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.grid),Modifier.weight(1f)); Switch(pref.grid,{ scope.launch { prefs.grid(it) } }) }
                 var qMenu by remember { mutableStateOf(false) }
@@ -139,7 +146,8 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 var durationMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={durationMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${pref.maxRecordSeconds}s") }; DropdownMenu(expanded=durationMenu,onDismissRequest={durationMenu=false}) { listOf(30,60,90,120,180,300).forEach { sec -> DropdownMenuItem(text={Text("${sec}s")},onClick={durationMenu=false;scope.launch{prefs.maxSeconds(sec)}}) } } }
                 OutlinedButton(onClick={showHelp=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.HelpOutline,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.how_to_shoot)) }
-                OutlinedButton(onClick={showAbout=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.Info,null); Spacer(Modifier.width(8.dp)); Text("${stringResource(com.lumicat.app.R.string.about)} · 1.0.0") }
+                OutlinedButton(onClick={showAbout=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.Info,null); Spacer(Modifier.width(8.dp)); Text("${stringResource(com.lumicat.app.R.string.about)} · 1.1.0") }
+                Button(onClick={activity.donate()},Modifier.fillMaxWidth()) { Icon(Icons.Default.Favorite,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.donate)) }
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { Button(onClick={activity.rateApp()},Modifier.weight(1f)) { Text(stringResource(com.lumicat.app.R.string.rate_app)) }; OutlinedButton(onClick={activity.email()},Modifier.weight(1f)) { Text(stringResource(com.lumicat.app.R.string.contact)) } }
                 TextButton(onClick={showSettings=false},Modifier.align(Alignment.End)) { Text(stringResource(com.lumicat.app.R.string.close)) }
             }
@@ -156,6 +164,6 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         }
         if(showHelp) AlertDialog(onDismissRequest={showHelp=false},confirmButton={TextButton(onClick={showHelp=false}){Text("Got it")}},title={Text(stringResource(com.lumicat.app.R.string.how_to_shoot))},text={Text(stringResource(com.lumicat.app.R.string.help_text))})
-        if(showAbout) AlertDialog(onDismissRequest={showAbout=false},confirmButton={TextButton(onClick={showAbout=false}){Text("Close")}},title={Text(stringResource(com.lumicat.app.R.string.about))},text={Text(stringResource(com.lumicat.app.R.string.about_text))})
+        if(showAbout) AlertDialog(onDismissRequest={showAbout=false},confirmButton={TextButton(onClick={showAbout=false}){Text("Close")}},title={Text(stringResource(com.lumicat.app.R.string.about))},text={Text(stringResource(com.lumicat.app.R.string.about_text,"1.1.0",2))})
     }
 }
