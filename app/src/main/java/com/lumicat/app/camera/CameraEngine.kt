@@ -28,7 +28,7 @@ class CameraEngine(private val context: Context, private val owner: LifecycleOwn
             try {
                 val provider = future.get()
                 val capture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
-                val q = when (quality) { "720" -> Quality.SD; "4K" -> Quality.UHD; else -> Quality.FHD }
+                val q = when (quality) { "720" -> Quality.HD; "4K" -> Quality.UHD; else -> Quality.FHD }
                 val recorder = Recorder.Builder().setQualitySelector(QualitySelector.from(q, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))).build()
                 val video = VideoCapture.withOutput(recorder)
                 provider.unbindAll()
