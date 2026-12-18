@@ -33,7 +33,7 @@ class MainActivity : AppCompatActivity() {
         // Restore the saved app locale once only; never overwrite a language the user just selected.
         lifecycleScope.launch {
             val savedLocale = prefs.flow.first().language
-            if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            if (AppCompatDelegate.getApplicationLocales().isEmpty()) {
                 AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLocale))
             }
         }
