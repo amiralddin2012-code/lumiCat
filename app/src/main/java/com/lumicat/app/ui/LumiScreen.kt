@@ -55,6 +55,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     val owner= LocalLifecycleOwner.current
     val scope= rememberCoroutineScope()
     val pref by prefs.flow.collectAsState(initial=com.lumicat.app.data.AppPrefs())
+    val darkUi = when(pref.themeMode) { "dark" -> true; "light" -> false; else -> androidx.compose.foundation.isSystemInDarkTheme() }
     var light by remember { mutableStateOf(presets[4].color) }
     var hue by remember { mutableFloatStateOf(28f) }
     var saturation by remember { mutableFloatStateOf(.38f) }
@@ -161,12 +162,13 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         IconButton(onClick={showSettings=true},modifier=Modifier.align(Alignment.TopEnd).padding(10.dp).background(Color.Black.copy(.12f),CircleShape)) { Icon(Icons.Default.Tune,null,tint=Color.DarkGray) }
         if(showSettings) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(.28f)).clickable { showSettings=false })
-            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(10.dp).heightIn(max=sh-20.dp).clip(RoundedCornerShape(22.dp)).background(if(pref.themeMode=="dark") Color(0xFF171323) else Color(0xFFF9F5FF)).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            CompositionLocalProvider(LocalContentColor provides if(darkUi) Color.White else Color(0xFF251B31)) {
+            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(10.dp).heightIn(max=sh-20.dp).clip(RoundedCornerShape(22.dp)).background(if(darkUi) Color(0xFF171323) else Color(0xFFF9F5FF)).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(com.lumicat.app.R.string.settings),fontWeight=FontWeight.Bold,fontSize=19.sp)
                 var langMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={langMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.language)} · ${pref.language}") }; DropdownMenu(expanded=langMenu,onDismissRequest={langMenu=false}) { listOf("ar" to "العربية","en" to "English","es" to "Español","fr" to "Français","de" to "Deutsch","zh-CN" to "简体中文").forEach { (code,label)-> DropdownMenuItem(text={Text(label)},onClick={langMenu=false; AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code)); scope.launch { prefs.language(code) }} ) } } }
                 Divider()
-                Text("المظهر",fontWeight=FontWeight.SemiBold,color=if(pref.themeMode=="dark") Color.White else Color.Unspecified)
+                Text("المظهر",fontWeight=FontWeight.SemiBold,color=if(darkUi) Color.White else Color.Unspecified)
                 Box { OutlinedButton(onClick={themeMenu=true},Modifier.fillMaxWidth()) { Text(when(pref.themeMode){"light"->"☀️ Light";"system"->"⚙️ System";else->"🌙 Dark"}) }; DropdownMenu(expanded=themeMenu,onDismissRequest={themeMenu=false}) { listOf("dark" to "🌙 Dark","light" to "☀️ Light","system" to "⚙️ System").forEach { (v,label)->DropdownMenuItem(text={Text(label)},onClick={themeMenu=false;scope.launch{prefs.themeMode(v)}}) } } }
                 Text("شكل أيقونة التطبيق",fontWeight=FontWeight.SemiBold,color=if(pref.themeMode=="dark") Color.White else Color.Unspecified)
                 Box { OutlinedButton(onClick={iconMenu=true},Modifier.fillMaxWidth()) { Text("🎨 ${pref.iconTone}") }; DropdownMenu(expanded=iconMenu,onDismissRequest={iconMenu=false}) { listOf("neon","pink","blue","purple","green").forEach { v->DropdownMenuItem(text={Text(v)},onClick={iconMenu=false;scope.launch{prefs.iconTone(v)};activity.setLauncherIcon(v)}) } } }
@@ -195,6 +197,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Button(onClick={activity.donate()},Modifier.fillMaxWidth()) { Icon(Icons.Default.Favorite,null); Spacer(Modifier.width(8.dp)); Text("☕ Buy Me a Coffee · اشترِ لي قهوة") }
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { Button(onClick={activity.rateApp()},Modifier.weight(1f)) { Text(stringResource(com.lumicat.app.R.string.rate_app)) }; OutlinedButton(onClick={activity.email()},Modifier.weight(1f)) { Text(stringResource(com.lumicat.app.R.string.contact)) } }
                 TextButton(onClick={showSettings=false},Modifier.align(Alignment.End)) { Text(stringResource(com.lumicat.app.R.string.close)) }
+            }
             }
         }
         if(showColors) {
