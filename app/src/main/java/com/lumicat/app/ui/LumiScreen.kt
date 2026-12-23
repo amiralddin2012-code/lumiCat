@@ -70,6 +70,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     var recording by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
     var countdown by remember { mutableIntStateOf(0) }
+    var captureInProgress by remember { mutableStateOf(false) }
     var showDonation by remember { mutableStateOf(true) }
     var showOutputButton by remember { mutableStateOf(false) }
     var previewOffset by remember { mutableStateOf(Offset.Zero) }
@@ -80,20 +81,26 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     val engine= remember { CameraEngine(context, owner) }
 
     fun captureWithOptionalTimer(video:Boolean) {
-        if (countdown > 0) return
+        if (captureInProgress || countdown > 0 || recording) return
+        captureInProgress = true
         scope.launch {
-            val applies = when (pref.timerMode) { "photo" -> !video; "video" -> video; "both" -> true; else -> false }
-            if (applies) {
-                for (n in pref.timerSeconds downTo 1) { countdown=n; delay(1000) }
-                countdown=0
-            }
-            if (video) {
-                engine.startVideo(audioEnabled=microphoneGranted) { ok,msg ->
-                    if (ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true
-                    if (ok && msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) { showOutputButton=true; outputKind="video" }
-                    if (msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show()
+            try {
+                val applies = when (pref.timerMode) { "photo" -> !video; "video" -> video; "both" -> true; else -> false }
+                if (applies) {
+                    for (n in pref.timerSeconds downTo 1) { countdown=n; delay(1000) }
+                    countdown=0
                 }
-            } else engine.takePhoto { ok,msg -> if(ok) { showOutputButton=true; outputKind="image" }; Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() }
+                if (video) {
+                    engine.startVideo(audioEnabled=microphoneGranted) { ok,msg ->
+                        if (ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true
+                        if (ok && msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) { showOutputButton=true; outputKind="video" }
+                        if (msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show()
+                    }
+                } else engine.takePhoto { ok,msg -> if(ok) { showOutputButton=true; outputKind="image" }; Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() }
+            } finally {
+                countdown=0
+                captureInProgress=false
+            }
         }
     }
     var pressProgress by remember { mutableFloatStateOf(0f) }
@@ -128,9 +135,9 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                             pref.captureMode=="swipe" && kotlin.math.abs(total.x)>90f -> {
                                 if (recording) { engine.stopVideo(); recording=false }
                                 else if (total.x<0f) {
-                                    engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() }
+                                    captureWithOptionalTimer(false)
                                 } else {
-                                    engine.startVideo(audioEnabled=microphoneGranted) { ok,msg -> if(ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true; if(msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() }
+                                    captureWithOptionalTimer(true)
                                 }
                             }
                             startPoint.y > size.height*0.72f && total.y < -90f -> showColors=true
@@ -160,7 +167,12 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         if(countdown>0) Text(countdown.toString(),Modifier.align(Alignment.Center).background(Color.Black.copy(.55f),CircleShape).padding(24.dp),color=Color.White,fontSize=48.sp,fontWeight=FontWeight.Bold)
         if(recording) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=88.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(Color.Red,CircleShape)); Spacer(Modifier.width(5.dp)); Text("REC ${seconds}s",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.background(Color.Black.copy(.55f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp, vertical=3.dp)) }
         if(cameraError!=null) Text(cameraError!!,Modifier.align(Alignment.TopCenter).padding(12.dp).background(Color.Black.copy(.55f),RoundedCornerShape(10.dp)).padding(8.dp),color=Color.White,fontSize=12.sp)
-        IconButton(onClick={showSettings=true},modifier=Modifier.align(Alignment.TopEnd).padding(10.dp).background(Color.Black.copy(.12f),CircleShape)) { Icon(Icons.Default.Tune,null,tint=Color.DarkGray) }
+        Column(Modifier.align(Alignment.TopEnd).padding(top=10.dp,end=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            IconButton(onClick={showSettings=true},modifier=Modifier.background(Color.Black.copy(.12f),CircleShape)) { Icon(Icons.Default.Tune,null,tint=Color.DarkGray) }
+            IconButton(onClick={activity.donate()},modifier=Modifier.size(42.dp).background(Color(0xFF6B3F2A).copy(alpha=.88f),CircleShape)) {
+                Text("☕",fontSize=21.sp)
+            }
+        }
         if(showSettings) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(.28f)).clickable { showSettings=false })
             CompositionLocalProvider(LocalContentColor provides if(darkUi) Color.White else Color(0xFF251B31)) {
@@ -215,7 +227,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         }
         if(showOutputButton) Button(onClick={showOutputButton=false;activity.openOutput(outputKind)},modifier=Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end=14.dp,bottom=94.dp)) { Icon(Icons.Default.FolderOpen,null); Spacer(Modifier.width(6.dp)); Text("مجلد الإخراج") }
-        if(showDonation) Box(Modifier.fillMaxSize().background(Color(0xF5100B20)),Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp),modifier=Modifier.padding(28.dp)) { Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription="lumiCat icon",modifier=Modifier.size(112.dp).clip(RoundedCornerShape(24.dp))); Text("lumiCat",fontSize=30.sp,fontWeight=FontWeight.ExtraBold,color=Color.White); Text("Made with love by pointtech©",color=Color.White); Text("pointtech91@gmail.com",color=Color(0xFFB9A8D8)); Button(onClick={activity.donate()}) { Text("☕ Buy Me a Coffee") }; Text("شكراً لدعم تطوير lumiCat",color=Color.White.copy(.8f)); Text("ستبدأ الكاميرا بعد لحظات…",color=Color.White.copy(.65f),fontSize=12.sp) } }
+        if(showDonation) Box(Modifier.fillMaxSize().background(Color(0xF5100B20)),Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp),modifier=Modifier.padding(28.dp)) { Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription="lumiCat icon",modifier=Modifier.size(112.dp).clip(RoundedCornerShape(24.dp))); Text("lumiCat",fontSize=30.sp,fontWeight=FontWeight.ExtraBold,color=Color.White); Text("Made with love by pointtech©",color=Color.White); Text("pointtech91@gmail.com",color=Color(0xFFB9A8D8)); Button(onClick={activity.donate()}) { Text("☕ Buy Me a Coffee · اشترِ لي قهوة",fontWeight=FontWeight.Bold) }; Text("شكراً لدعم تطوير lumiCat",color=Color.White.copy(.8f)); Text("ستبدأ الكاميرا بعد لحظات…",color=Color.White.copy(.65f),fontSize=12.sp) } }
         if(showHelp) AlertDialog(onDismissRequest={showHelp=false},confirmButton={TextButton(onClick={showHelp=false}){Text(stringResource(com.lumicat.app.R.string.close))}},title={Text(stringResource(com.lumicat.app.R.string.how_to_shoot))},text={Text(stringResource(com.lumicat.app.R.string.help_text))})
         if(showAbout) AlertDialog(onDismissRequest={showAbout=false},confirmButton={TextButton(onClick={showAbout=false}){Text(stringResource(com.lumicat.app.R.string.close))}},title={Text(stringResource(com.lumicat.app.R.string.about))},text={Text(stringResource(com.lumicat.app.R.string.about_text,"1.1.0",2))})
     }
