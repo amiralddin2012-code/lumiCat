@@ -43,6 +43,6 @@ class Preferences(private val context:Context) {
     suspend fun timerMode(v:String)=context.dataStore.edit { it[K.timerMode]=if(v in listOf("off","photo","video","both")) v else "off" }
     suspend fun timerSeconds(v:Int)=context.dataStore.edit { it[K.timerSeconds]=v.coerceIn(3,10) }
     suspend fun themeMode(v:String)=context.dataStore.edit { it[K.themeMode]=if(v in listOf("dark","light","system")) v else "dark" }
-    suspend fun aspectRatio(v:String)=context.dataStore.edit { it[K.aspectRatio]=if(v in listOf("9:16","16:9","1:1","4:5","4:3")) v else "9:16" }
+    suspend fun aspectRatio(v:String)=context.dataStore.edit { it[K.aspectRatio]=if(v in listOf("9:16","16:9","4:3")) v else "9:16" }
     suspend fun iconTone(v:String)=context.dataStore.edit { it[K.iconTone]=if(v in listOf("neon","pink","blue","purple","green")) v else "neon" }
 }
