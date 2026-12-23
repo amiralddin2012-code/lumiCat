@@ -68,6 +68,13 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     var recording by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
     var countdown by remember { mutableIntStateOf(0) }
+    var showDonation by remember { mutableStateOf(true) }
+    var showOutputButton by remember { mutableStateOf(false) }
+    var previewOffset by remember { mutableStateOf(Offset.Zero) }
+    var outputKind by remember { mutableStateOf("image") }
+    var aspectMenu by remember { mutableStateOf(false) }
+    var themeMenu by remember { mutableStateOf(false) }
+    var iconMenu by remember { mutableStateOf(false) }
     val engine= remember { CameraEngine(context, owner) }
 
     fun captureWithOptionalTimer(video:Boolean) {
@@ -89,16 +96,9 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     }
     var pressProgress by remember { mutableFloatStateOf(0f) }
     var previewRef by remember { mutableStateOf<Preview?>(null) }
-    var showDonation by remember { mutableStateOf(true) }
-    var showOutputButton by remember { mutableStateOf(false) }
-    var previewOffset by remember { mutableStateOf(Offset.Zero) }
-    var outputKind by remember { mutableStateOf("image") }
-    var aspectMenu by remember { mutableStateOf(false) }
-    var themeMenu by remember { mutableStateOf(false) }
-    var iconMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { setBrightness(1f); delay(7000); showDonation=false }
-    LaunchedEffect(cameraGranted, previewRef, pref.quality) {
+    LaunchedEffect(cameraGranted, previewRef, pref.quality, pref.aspectRatio) {
         val p=previewRef
         if (cameraGranted && p!=null) engine.bind(p,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg }
     }
