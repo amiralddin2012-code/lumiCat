@@ -22,15 +22,16 @@ class CameraEngine(private val context: Context, private val owner: LifecycleOwn
     private var selector = CameraSelector.DEFAULT_FRONT_CAMERA
     private val executor: Executor = ContextCompat.getMainExecutor(context)
 
-    fun bind(preview: Preview, quality: String, onReady: (Boolean, String?) -> Unit) {
+    fun bind(preview: Preview, quality: String, aspectRatio: String = "9:16", onReady: (Boolean, String?) -> Unit) {
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             try {
                 val provider = future.get()
-                val capture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+                val ratio = if (aspectRatio == "4:3") AspectRatio.RATIO_4_3 else AspectRatio.RATIO_16_9
+                val capture = ImageCapture.Builder().setTargetAspectRatio(ratio).setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
                 val q = when (quality) { "720" -> Quality.HD; "4K" -> Quality.UHD; else -> Quality.FHD }
                 val recorder = Recorder.Builder().setQualitySelector(QualitySelector.from(q, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))).build()
-                val video = VideoCapture.withOutput(recorder)
+                val video = VideoCapture.Builder(recorder).setTargetAspectRatio(ratio).build()
                 provider.unbindAll()
                 provider.bindToLifecycle(owner, selector, preview, capture, video)
                 imageCapture = capture; videoCapture = video
@@ -39,9 +40,9 @@ class CameraEngine(private val context: Context, private val owner: LifecycleOwn
         }, executor)
     }
 
-    fun toggleCamera(preview: Preview, quality: String, onReady: (Boolean, String?) -> Unit) {
+    fun toggleCamera(preview: Preview, quality: String, aspectRatio: String = "9:16", onReady: (Boolean, String?) -> Unit) {
         selector = if (selector == CameraSelector.DEFAULT_FRONT_CAMERA) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
-        bind(preview, quality, onReady)
+        bind(preview, quality, aspectRatio, onReady)
     }
     fun isFront() = selector == CameraSelector.DEFAULT_FRONT_CAMERA
 
