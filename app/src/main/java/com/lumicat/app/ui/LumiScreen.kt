@@ -63,6 +63,24 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     var cameraError by remember { mutableStateOf<String?>(null) }
     var recording by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
+    var countdown by remember { mutableIntStateOf(0) }
+
+    fun captureWithOptionalTimer(video:Boolean) {
+        if (countdown > 0) return
+        scope.launch {
+            val applies = when (pref.timerMode) { "photo" -> !video; "video" -> video; "both" -> true; else -> false }
+            if (applies) {
+                for (n in pref.timerSeconds downTo 1) { countdown=n; delay(1000) }
+                countdown=0
+            }
+            if (video) {
+                engine.startVideo(audioEnabled=microphoneGranted) { ok,msg ->
+                    if (ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true
+                    if (msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show()
+                }
+            } else engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() }
+        }
+    }
     var pressProgress by remember { mutableFloatStateOf(0f) }
     var previewRef by remember { mutableStateOf<Preview?>(null) }
     val engine= remember { CameraEngine(context, owner) }
@@ -121,10 +139,10 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         // The shutter is visible only in button mode; swipe mode uses horizontal gestures instead.
         if(pref.captureMode=="button") {
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(62.dp).clip(CircleShape).background(Color.White.copy(.92f)).border(2.dp,Color(0xFF9B55E8),CircleShape).pointerInput(recording) {
-                detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false}else engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() } },onLongPress={ if(!recording) engine.startVideo(audioEnabled=microphoneGranted) { ok,msg -> if(ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true; if(msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() } })
+                detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false}else captureWithOptionalTimer(false) },onLongPress={ if(!recording) captureWithOptionalTimer(true) })
             },Alignment.Center) { Icon(if(recording) Icons.Default.Stop else Icons.Default.CameraAlt,null,tint=Color(0xFF30203C)) }
         }
-        if(recording) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=88.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(Color.Red,CircleShape)); Spacer(Modifier.width(5.dp)); Text("REC ${seconds}s",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.background(Color.Black.copy(.55f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp, vertical=3.dp)) }
+        if(countdown>0) Text(countdown.toString(),Modifier.align(Alignment.Center).background(Color.Black.copy(.55f),CircleShape).padding(24.dp),color=Color.White,fontSize=48.sp,fontWeight=FontWeight.Bold)\n        if(recording) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=88.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(Color.Red,CircleShape)); Spacer(Modifier.width(5.dp)); Text("REC ${seconds}s",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.background(Color.Black.copy(.55f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp, vertical=3.dp)) }
         if(cameraError!=null) Text(cameraError!!,Modifier.align(Alignment.TopCenter).padding(12.dp).background(Color.Black.copy(.55f),RoundedCornerShape(10.dp)).padding(8.dp),color=Color.White,fontSize=12.sp)
         IconButton(onClick={showSettings=true},modifier=Modifier.align(Alignment.TopEnd).padding(10.dp).background(Color.Black.copy(.12f),CircleShape)) { Icon(Icons.Default.Tune,null,tint=Color.DarkGray) }
         if(showSettings) {
@@ -133,6 +151,13 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Text(stringResource(com.lumicat.app.R.string.settings),fontWeight=FontWeight.Bold,fontSize=19.sp)
                 var langMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={langMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.language)} · ${pref.language}") }; DropdownMenu(expanded=langMenu,onDismissRequest={langMenu=false}) { listOf("ar" to "العربية","en" to "English","es" to "Español","fr" to "Français","de" to "Deutsch","zh-CN" to "简体中文").forEach { (code,label)-> DropdownMenuItem(text={Text(label)},onClick={langMenu=false; AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code)); scope.launch { prefs.language(code) }} ) } } }
+                Divider()
+                Text(stringResource(com.lumicat.app.R.string.timer_settings),fontWeight=FontWeight.SemiBold)
+                var timerMenu by remember { mutableStateOf(false) }
+                Box { OutlinedButton(onClick={timerMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.timer_mode)} · ${when(pref.timerMode) { "photo" -> stringResource(com.lumicat.app.R.string.timer_photo); "video" -> stringResource(com.lumicat.app.R.string.timer_video); "both" -> stringResource(com.lumicat.app.R.string.timer_both); else -> stringResource(com.lumicat.app.R.string.timer_off) }}") }; DropdownMenu(expanded=timerMenu,onDismissRequest={timerMenu=false}) { listOf("off" to com.lumicat.app.R.string.timer_off,"photo" to com.lumicat.app.R.string.timer_photo,"video" to com.lumicat.app.R.string.timer_video,"both" to com.lumicat.app.R.string.timer_both).forEach { (mode,label) -> DropdownMenuItem(text={Text(stringResource(label))},onClick={timerMenu=false;scope.launch{prefs.timerMode(mode)}}) } } }
+                var timerDurationMenu by remember { mutableStateOf(false) }
+                Box { OutlinedButton(onClick={timerDurationMenu=true},Modifier.fillMaxWidth(),enabled=pref.timerMode!="off") { Text("${stringResource(com.lumicat.app.R.string.timer_duration)} · ${pref.timerSeconds}s") }; DropdownMenu(expanded=timerDurationMenu,onDismissRequest={timerDurationMenu=false}) { (3..10).forEach { n -> DropdownMenuItem(text={Text("${n}s")},onClick={timerDurationMenu=false;scope.launch{prefs.timerSeconds(n)}}) } } }
+                Text(stringResource(com.lumicat.app.R.string.timer_hint),fontSize=11.sp,color=Color.Gray)
                 Text(stringResource(com.lumicat.app.R.string.capture_method),fontWeight=FontWeight.SemiBold)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick={scope.launch{prefs.captureMode("button")}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(pref.captureMode=="button") Color(0xFFE9D9FF) else Color.Transparent)) { Text(stringResource(com.lumicat.app.R.string.capture_buttons)) }
