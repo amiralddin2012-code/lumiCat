@@ -20,6 +20,8 @@ import com.lumicat.app.data.Preferences
 import com.lumicat.app.ui.LumiScreen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Preferences
@@ -37,15 +39,18 @@ class MainActivity : AppCompatActivity() {
         cameraGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         microphoneGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (!cameraGranted || !microphoneGranted) permission.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
-        // Restore the saved app locale once only; never overwrite a language the user just selected.
-        lifecycleScope.launch {
-            val saved = prefs.flow.first()
-            setLauncherIcon(saved.iconTone)
-            val savedLocale = saved.language
-            if (AppCompatDelegate.getApplicationLocales().isEmpty()) {
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLocale))
-            }
-        }
+        // Apply the saved language before Compose is created. On a fresh install,
+        // follow the device language when supported; otherwise use English.
+        val saved = runBlocking { prefs.flow.first() }
+        setLauncherIcon(saved.iconTone)
+        val supported = setOf("ar", "en", "es", "fr", "de", "zh")
+        val deviceLanguage = Locale.getDefault().language.lowercase(Locale.ROOT)
+        val initialLanguage = if (deviceLanguage in supported) deviceLanguage else "en"
+        val selectedLanguage = if (saved.language == "system") initialLanguage else
+            saved.language.substringBefore('-').lowercase(Locale.ROOT).let { if (it in supported) it else "en" }
+        AppCompatDelegate.setApplicationLocales(
+            LocaleListCompat.forLanguageTags(if (selectedLanguage == "zh") "zh-CN" else selectedLanguage)
+        )
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
