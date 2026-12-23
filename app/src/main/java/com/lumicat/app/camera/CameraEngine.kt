@@ -30,8 +30,8 @@ class CameraEngine(private val context: Context, private val owner: LifecycleOwn
                 val ratio = if (aspectRatio == "4:3") AspectRatio.RATIO_4_3 else AspectRatio.RATIO_16_9
                 val capture = ImageCapture.Builder().setTargetAspectRatio(ratio).setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
                 val q = when (quality) { "720" -> Quality.HD; "4K" -> Quality.UHD; else -> Quality.FHD }
-                val recorder = Recorder.Builder().setQualitySelector(QualitySelector.from(q, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))).build()
-                val video = VideoCapture.Builder(recorder).setTargetAspectRatio(ratio).build()
+                val recorder = Recorder.Builder().setAspectRatio(ratio).setQualitySelector(QualitySelector.from(q, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))).build()
+                val video = VideoCapture.withOutput(recorder)
                 provider.unbindAll()
                 provider.bindToLifecycle(owner, selector, preview, capture, video)
                 imageCapture = capture; videoCapture = video
