@@ -9,7 +9,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.lumicat.app"
-        minSdk = 24
+        minSdk = 28
         targetSdk = 34
         versionCode = 2
         versionName = "1.1.0"
