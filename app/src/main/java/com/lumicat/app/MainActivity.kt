@@ -45,7 +45,7 @@ class MainActivity : AppCompatActivity() {
     fun restoreBrightness() { val lp=window.attributes; lp.screenBrightness=originalBrightness; window.attributes=lp }
     override fun onDestroy() { restoreBrightness(); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onDestroy() }
     fun email() { val i=Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:pointtech91@gmail.com?subject="+Uri.encode("lumiCat feedback"))); runCatching { startActivity(i) } }
-    fun donate() { val i=Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:pointtech91@gmail.com?subject="+Uri.encode("Support lumiCat developer"))); runCatching { startActivity(i) } }
+    fun donate() { val i=Intent(Intent.ACTION_VIEW, Uri.parse("https://www.buymeacoffee.com/")); runCatching { startActivity(i) } }
     // A visible store listing is more reliable than the quota-limited in-app review prompt.
     fun rateApp() { openStore() }
     fun openStore() { val uri=Uri.parse("market://details?id=$packageName"); runCatching { startActivity(Intent(Intent.ACTION_VIEW,uri)) }.onFailure { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id=$packageName"))) } }
