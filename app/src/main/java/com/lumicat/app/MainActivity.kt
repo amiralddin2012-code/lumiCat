@@ -39,7 +39,9 @@ class MainActivity : AppCompatActivity() {
         if (!cameraGranted || !microphoneGranted) permission.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
         // Restore the saved app locale once only; never overwrite a language the user just selected.
         lifecycleScope.launch {
-            val savedLocale = prefs.flow.first().language
+            val saved = prefs.flow.first()
+            setLauncherIcon(saved.iconTone)
+            val savedLocale = saved.language
             if (AppCompatDelegate.getApplicationLocales().isEmpty()) {
                 AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLocale))
             }
