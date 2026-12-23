@@ -5,4 +5,5 @@
 
 <string name="lang_system">跟随系统语言</string><string name="lang_ar">阿拉伯语</string><string name="lang_en">英语</string><string name="lang_es">西班牙语</string><string name="lang_fr">法语</string><string name="lang_de">德语</string><string name="lang_zh">简体中文</string>
 <string name="appearance">外观</string><string name="theme_light">浅色</string><string name="theme_dark">深色</string><string name="theme_system">系统</string><string name="app_icon_shape">应用图标样式</string><string name="video_aspect_ratio">视频和预览宽高比</string><string name="drag_preview_hint">拖动相机预览可移动位置</string><string name="professional_color_wheel">专业色轮</string><string name="output_folder">输出文件夹</string><string name="donation_thanks">感谢支持 lumiCat 的开发</string><string name="camera_starting">相机即将启动…</string><string name="buy_coffee">☕ 请我喝杯咖啡</string>
+<string name="timer_settings">倒计时</string><string name="timer_mode">应用于</string><string name="timer_off">关闭</string><string name="timer_photo">仅照片</string><string name="timer_video">仅视频</string><string name="timer_both">照片和视频</string><string name="timer_duration">倒计时时长</string><string name="timer_hint">按钮模式和滑动手势模式均支持倒计时。</string>
 </resources>
