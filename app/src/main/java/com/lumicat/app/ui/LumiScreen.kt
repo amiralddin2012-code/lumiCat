@@ -46,7 +46,7 @@ private val presets = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean, setBrightness:(Float)->Unit) {
+fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean, microphoneGranted:Boolean, setBrightness:(Float)->Unit) {
     val context= LocalContext.current
     val owner= LocalLifecycleOwner.current
     val scope= rememberCoroutineScope()
@@ -97,7 +97,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                                 else if (total.x<0f) {
                                     engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() }
                                 } else {
-                                    engine.startVideo { ok,msg -> if(ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true; if(msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() }
+                                    engine.startVideo(audioEnabled=microphoneGranted) { ok,msg -> if(ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true; if(msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() }
                                 }
                             }
                             startPoint.y > size.height*0.72f && total.y < -90f -> showColors=true
@@ -121,7 +121,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         // The shutter is visible only in button mode; swipe mode uses horizontal gestures instead.
         if(pref.captureMode=="button") {
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(62.dp).clip(CircleShape).background(Color.White.copy(.92f)).border(2.dp,Color(0xFF9B55E8),CircleShape).pointerInput(recording) {
-                detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false}else engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() } },onLongPress={ if(!recording) engine.startVideo { ok,msg -> if(ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true; if(msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() } })
+                detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false}else engine.takePhoto { _,msg -> Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() } },onLongPress={ if(!recording) engine.startVideo(audioEnabled=microphoneGranted) { ok,msg -> if(ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true; if(msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show() } })
             },Alignment.Center) { Icon(if(recording) Icons.Default.Stop else Icons.Default.CameraAlt,null,tint=Color(0xFF30203C)) }
         }
         if(recording) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=88.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(Color.Red,CircleShape)); Spacer(Modifier.width(5.dp)); Text("REC ${seconds}s",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.background(Color.Black.copy(.55f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp, vertical=3.dp)) }
