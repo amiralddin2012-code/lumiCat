@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore("lumicat_settings")
 data class AppPrefs(
-    val language:String="ar",
+    val language:String="system",
     val mirror:Boolean=true,
     val grid:Boolean=false,
     val quality:String="1080",
@@ -28,7 +28,7 @@ class Preferences(private val context:Context) {
     }
     val flow=context.dataStore.data.map {
         AppPrefs(
-            it[K.lang] ?: "ar", it[K.mirror] ?: true, it[K.grid] ?: false,
+            it[K.lang] ?: "system", it[K.mirror] ?: true, it[K.grid] ?: false,
             it[K.quality] ?: "1080", it[K.max] ?: 60, it[K.captureMode] ?: "button",
             it[K.timerMode] ?: "off", it[K.timerSeconds] ?: 5,
             it[K.themeMode] ?: "dark", it[K.aspectRatio] ?: "9:16", it[K.iconTone] ?: "neon"
