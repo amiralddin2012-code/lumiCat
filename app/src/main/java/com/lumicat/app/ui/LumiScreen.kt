@@ -64,6 +64,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     var recording by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
     var countdown by remember { mutableIntStateOf(0) }
+    val engine= remember { CameraEngine(context, owner) }
 
     fun captureWithOptionalTimer(video:Boolean) {
         if (countdown > 0) return
@@ -83,7 +84,6 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     }
     var pressProgress by remember { mutableFloatStateOf(0f) }
     var previewRef by remember { mutableStateOf<Preview?>(null) }
-    val engine= remember { CameraEngine(context, owner) }
 
     LaunchedEffect(Unit) { setBrightness(1f) }
     LaunchedEffect(cameraGranted, previewRef, pref.quality) {
