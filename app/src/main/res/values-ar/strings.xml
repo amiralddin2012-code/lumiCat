@@ -3,14 +3,14 @@
 <string name="camera_not_ready">الكاميرا غير جاهزة</string><string name="recording_status">جارٍ التسجيل</string><string name="video_save_failed">فشل حفظ الفيديو</string>
 <string name="preset_skin">بشرة</string><string name="preset_cool">بارد</string><string name="preset_pink">وردي</string><string name="preset_neutral">محايد</string><string name="preset_warm">دافئ</string><string name="preset_blue">أزرق</string><string name="preset_violet">بنفسجي</string><string name="preset_sunset">غروب</string>
 
-<string name="timer_settings">المؤقت التنازلي</string>
-<string name="timer_mode">تطبيق المؤقت على</string>
-<string name="timer_off">إيقاف المؤقت</string>
-<string name="timer_photo">الصور فقط</string>
-<string name="timer_video">الفيديو فقط</string>
-<string name="timer_both">الصور والفيديو</string>
-<string name="timer_duration">مدة العد التنازلي</string>
-<string name="timer_hint">يبدأ العد بعد النقر لالتقاط صورة أو الضغط المطوّل لبدء الفيديو. أوقف التسجيل بنقرة واحدة.</string>
+
+
+
+
+
+
+
+
 
 <string name="lang_system">لغة الهاتف تلقائياً</string><string name="lang_ar">العربية</string><string name="lang_en">الإنجليزية</string><string name="lang_es">الإسبانية</string><string name="lang_fr">الفرنسية</string><string name="lang_de">الألمانية</string><string name="lang_zh">الصينية المبسطة</string>
 <string name="appearance">المظهر</string><string name="theme_light">فاتح</string><string name="theme_dark">داكن</string><string name="theme_system">النظام</string><string name="app_icon_shape">شكل أيقونة التطبيق</string><string name="video_aspect_ratio">أبعاد الفيديو والمعاينة</string><string name="drag_preview_hint">اسحب نافذة الكاميرا لتحريكها على الشاشة</string><string name="professional_color_wheel">عجلة الألوان الاحترافية</string><string name="output_folder">مجلد الإخراج</string><string name="donation_thanks">شكراً لدعم تطوير lumiCat</string><string name="camera_starting">ستبدأ الكاميرا بعد لحظات…</string><string name="buy_coffee">☕ اشترِ لي قهوة</string>
