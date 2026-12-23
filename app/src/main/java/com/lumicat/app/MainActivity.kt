@@ -22,14 +22,19 @@ import kotlinx.coroutines.flow.first
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Preferences
     private var cameraGranted by mutableStateOf(false)
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { cameraGranted = it }
+    private var microphoneGranted by mutableStateOf(false)
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        cameraGranted = results[Manifest.permission.CAMERA] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        microphoneGranted = results[Manifest.permission.RECORD_AUDIO] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    }
     private var originalBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Preferences(this)
         originalBrightness = window.attributes.screenBrightness
         cameraGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        if (!cameraGranted) permission.launch(Manifest.permission.CAMERA)
+        microphoneGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (!cameraGranted || !microphoneGranted) permission.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
         // Restore the saved app locale once only; never overwrite a language the user just selected.
         lifecycleScope.launch {
             val savedLocale = prefs.flow.first().language
@@ -40,7 +45,7 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
-        setContent { LumiScreen(activity=this, prefs=prefs, cameraGranted=cameraGranted, setBrightness={ v -> val lp=window.attributes; lp.screenBrightness=v.coerceIn(0.05f,1f); window.attributes=lp }) }
+        setContent { LumiScreen(activity=this, prefs=prefs, cameraGranted=cameraGranted, microphoneGranted=microphoneGranted, setBrightness={ v -> val lp=window.attributes; lp.screenBrightness=v.coerceIn(0.05f,1f); window.attributes=lp }) }
     }
     fun restoreBrightness() { val lp=window.attributes; lp.screenBrightness=originalBrightness; window.attributes=lp }
     override fun onDestroy() { restoreBrightness(); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onDestroy() }
