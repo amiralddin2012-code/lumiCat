@@ -2,6 +2,8 @@ package com.lumicat.app
 
 import android.Manifest
 import android.content.Intent
+import android.content.ComponentName
+import android.provider.MediaStore
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
@@ -51,6 +53,19 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() { restoreBrightness(); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onDestroy() }
     fun email() { val i=Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:pointtech91@gmail.com?subject="+Uri.encode("lumiCat feedback"))); runCatching { startActivity(i) } }
     fun donate() { val i=Intent(Intent.ACTION_VIEW, Uri.parse("https://www.buymeacoffee.com/")); runCatching { startActivity(i) } }
+    fun openOutput(kind:String) {
+        val uri=if(kind=="video") MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val intent=Intent(Intent.ACTION_VIEW).setDataAndType(uri, if(kind=="video") "video/*" else "image/*").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(intent) }.onFailure { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("content://media/external/"))) } }
+    }
+    fun setLauncherIcon(tone:String) {
+        val aliases=mapOf("neon" to "IconNeon","pink" to "IconPink","blue" to "IconBlue","purple" to "IconPurple","green" to "IconGreen")
+        val pm=packageManager
+        aliases.forEach { (key,cls) ->
+            val component=ComponentName(this, "com.lumicat.app.$cls")
+            pm.setComponentEnabledSetting(component, if(key==tone) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        }
+    }
     // A visible store listing is more reliable than the quota-limited in-app review prompt.
     fun rateApp() { openStore() }
     fun openStore() { val uri=Uri.parse("market://details?id=$packageName"); runCatching { startActivity(Intent(Intent.ACTION_VIEW,uri)) }.onFailure { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id=$packageName"))) } }
