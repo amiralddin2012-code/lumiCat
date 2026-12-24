@@ -22,4 +22,5 @@
 <string name="recording_elapsed">تسجيل · %1$d ث</string>
 <string name="camera_settings">ضبط الكاميرا</string>
 <string name="video_settings">ضبط الفيديو</string>
-<string name="seconds_unit">ثانية</string><string name="minutes_unit">دقائق</string><string name="one_minute">دقيقة</string><string name="video_controls_title">ضبط الفيديو</string></resources>
+<string name="seconds_unit">ثانية</string><string name="minutes_unit">دقائق</string><string name="one_minute">دقيقة</string><string name="video_controls_title">ضبط الفيديو</string>    <string name="about_version">الإصدار %1$s · رقم البناء %2$d</string><string name="about_rights">جميع الحقوق محفوظة للمطور pointtech ©</string>
+</resources>
