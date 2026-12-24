@@ -16,4 +16,8 @@
 <string name="appearance">المظهر</string><string name="theme_light">فاتح</string><string name="theme_dark">داكن</string><string name="theme_system">النظام</string><string name="app_icon_shape">شكل أيقونة التطبيق</string><string name="video_aspect_ratio">أبعاد الفيديو والمعاينة</string><string name="drag_preview_hint">اسحب نافذة الكاميرا لتحريكها على الشاشة</string><string name="professional_color_wheel">عجلة الألوان الاحترافية</string><string name="output_folder">مجلد الإخراج</string><string name="donation_thanks">شكراً لدعم تطوير lumiCat</string><string name="camera_starting">ستبدأ الكاميرا بعد لحظات…</string><string name="buy_coffee">☕ اشترِ لي قهوة</string>
 <string name="timer_settings">المؤقت التنازلي</string><string name="timer_mode">تطبيق المؤقت على</string><string name="timer_off">إيقاف المؤقت</string><string name="timer_photo">الصور فقط</string><string name="timer_video">الفيديو فقط</string><string name="timer_both">الصور والفيديو</string><string name="timer_duration">مدة العد التنازلي</string><string name="timer_hint">يعمل العد التنازلي في وضع الأزرار ووضع السحب معاً.</string>
 <string name="made_with_love">صُنع بكل حب بواسطة pointtech©</string><string name="tone_neon">نيون</string><string name="tone_pink">وردي</string><string name="tone_blue">أزرق</string><string name="tone_purple">بنفسجي</string><string name="tone_green">أخضر</string>
+<string name="photo_capturing">جارٍ التقاط الصورة…</string>
+<string name="video_starting">جارٍ بدء تسجيل الفيديو…</string>
+<string name="video_stopping">جارٍ إيقاف تسجيل الفيديو…</string>
+<string name="recording_elapsed">تسجيل · %1$d ث</string>
 </resources>
