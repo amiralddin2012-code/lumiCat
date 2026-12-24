@@ -1,16 +1,15 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#130D2B" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#30205B" android:pathData="M0,0h108v108h-108z" android:fillAlpha="0.35"/>
-    <path android:fillColor="#251947" android:strokeColor="#63F3FF" android:strokeWidth="2" android:pathData="M10,28Q10,10 28,10h52q18,0 18,18v52q0,18 -18,18h-52q-18,0 -18,-18z"/>
-    <path android:fillColor="#F4B9FF" android:pathData="M24,43L18,20Q17,15 23,18L43,31z M84,43L90,20Q91,15 85,18L65,31z"/>
-    <path android:fillColor="#2878C7" android:pathData="M22,51Q22,27 54,27Q86,27 86,55Q86,85 56,88Q27,89 22,63z"/>
-    <path android:fillColor="#FFC6F2" android:pathData="M30,50Q31,36 54,35Q77,36 78,53Q79,74 57,78Q34,79 30,61z"/>
-    <path android:fillColor="#2B1A53" android:pathData="M37,53a5,6 0,1 0,10 0a5,6 0,1 0,-10 0 M61,53a5,6 0,1 0,10 0a5,6 0,1 0,-10 0"/>
-    <path android:fillColor="#F05CBB" android:pathData="M49,64Q54,59 59,64Q54,71 49,64"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M40,50a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0 M64,50a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0"/>
-    <path android:fillColor="#1B1237" android:strokeColor="#63F3FF" android:strokeWidth="2" android:pathData="M64,66Q70,61 76,66L87,77Q90,81 86,85L78,92Q74,95 70,91L60,79z"/>
-    <path android:fillColor="#101024" android:strokeColor="#F8A8FF" android:strokeWidth="1.5" android:pathData="M70,69Q73,66 76,69L85,78Q88,81 85,84L79,89Q76,92 73,89L65,80Q62,77 65,74z"/>
-    <path android:fillColor="#71F7FF" android:pathData="M72,73h9v2h-9z M75,78h4v2h-4z"/>
-    <path android:fillColor="#63F3FF" android:pathData="M14,52h7v3h-7z M87,35h7v3h-7z M51,12h5v7h-5z"/>
-    <path android:fillColor="#8BF8FF" android:pathData="M18,78h5v3h-5z M87,61h5v3h-5z"/>
+    <!-- Transparent canvas: the cat face itself is the icon. Layered shadows and highlights create a raised, glossy 3D look. -->
+    <path android:fillColor="#10091F" android:pathData="M18,49L13,16Q12,8 20,12L43,29Q54,23 65,29L88,12Q96,8 95,17L90,50Q96,64 87,79Q75,98 54,99Q31,98 20,79Q12,64 18,49z"/>
+    <path android:fillColor="#2878C7" android:strokeColor="#63F3FF" android:strokeWidth="2.4" android:pathData="M20,48L16,17Q15,11 21,15L43,31Q54,25 65,31L87,15Q93,11 92,18L88,49Q94,62 85,76Q75,93 54,95Q33,93 23,76Q15,62 20,48z"/>
+    <path android:fillColor="#B8E4FF" android:pathData="M23,38L20,21Q20,18 24,21L39,33Q31,34 27,42z M85,38L88,21Q88,18 84,21L69,33Q77,34 81,42z"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.22" android:pathData="M26,48Q30,35 45,34Q39,41 38,50Q32,54 26,61z"/>
+    <path android:fillColor="#FFC8F0" android:pathData="M28,52Q31,39 54,38Q77,39 80,53Q83,75 58,83Q34,83 28,65Q27,58 28,52z"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.28" android:pathData="M36,45Q46,39 58,41Q44,43 41,53Q37,55 34,53z"/>
+    <path android:fillColor="#28133F" android:pathData="M36,56Q36,48 43,48Q50,48 50,57Q50,65 43,65Q36,65 36,56z M58,57Q58,48 65,48Q72,48 72,56Q72,65 65,65Q58,65 58,57z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M40,51a2,2 0,1 0,4 0a2,2 0,1 0,-4 0 M62,51a2,2 0,1 0,4 0a2,2 0,1 0,-4 0"/>
+    <path android:fillColor="#FF79C8" android:pathData="M48,68Q54,62 60,68Q54,76 48,68z"/>
+    <path android:fillColor="#FF8CBF" android:fillAlpha="0.6" android:pathData="M29,66Q36,62 43,67Q38,74 31,71z M65,67Q72,62 79,66L77,71Q70,74 65,67z"/>
+    <path android:strokeColor="#7A3C9C" android:strokeWidth="1.5" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M34,69L17,66 M35,73L19,77 M74,69L91,66 M73,73L89,77"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.18" android:pathData="M46,31Q54,27 62,31Q55,34 49,34z"/>
 </vector>
