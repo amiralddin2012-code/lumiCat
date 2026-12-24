@@ -199,6 +199,41 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Text("☕",fontSize=21.sp)
             }
         }
+        if(showVideoSettings) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(.30f)).clickable { showVideoSettings=false })
+            Column(Modifier.align(Alignment.TopEnd).padding(top=12.dp,end=10.dp).fillMaxWidth(.88f).heightIn(max=sh*.78f).clip(RoundedCornerShape(20.dp)).background(if(darkUi) Color(0xFF171323) else Color(0xFFF9F5FF)).verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text(stringResource(com.lumicat.app.R.string.video_controls_title),fontWeight=FontWeight.Bold,fontSize=18.sp,modifier=Modifier.weight(1f))
+                    IconButton(onClick={showVideoSettings=false}) { Icon(Icons.Default.Close,null) }
+                }
+                var quickQualityMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick={quickQualityMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_quality)} · ${pref.quality}p") }
+                    DropdownMenu(expanded=quickQualityMenu,onDismissRequest={quickQualityMenu=false}) { listOf("720","1080","4K").forEach { value -> DropdownMenuItem(text={Text(value)},onClick={quickQualityMenu=false;scope.launch{prefs.quality(value)}}) } }
+                }
+                var quickAspectMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick={quickAspectMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_aspect_ratio)} · ${pref.aspectRatio}") }
+                    DropdownMenu(expanded=quickAspectMenu,onDismissRequest={quickAspectMenu=false}) { listOf("9:16","16:9","1:1","4:3","4:5","5:4","3:4","2:3","3:2").forEach { value -> DropdownMenuItem(text={Text(value)},onClick={quickAspectMenu=false;scope.launch{prefs.aspectRatio(value)}}) } }
+                }
+                Text(stringResource(com.lumicat.app.R.string.timer_settings),fontWeight=FontWeight.SemiBold)
+                var quickTimerMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick={quickTimerMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.timer_mode)} · ${pref.timerMode}") }
+                    DropdownMenu(expanded=quickTimerMenu,onDismissRequest={quickTimerMenu=false}) { listOf("off","photo","video","both").forEach { value -> DropdownMenuItem(text={Text(when(value){"off"->context.getString(com.lumicat.app.R.string.timer_off);"photo"->context.getString(com.lumicat.app.R.string.timer_photo);"video"->context.getString(com.lumicat.app.R.string.timer_video);else->context.getString(com.lumicat.app.R.string.timer_both)})},onClick={quickTimerMenu=false;scope.launch{prefs.timerMode(value)}}) } }
+                }
+                var quickDelayMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick={quickDelayMenu=true},Modifier.fillMaxWidth(),enabled=pref.timerMode!="off") { Text("${stringResource(com.lumicat.app.R.string.timer_duration)} · ${pref.timerSeconds}s") }
+                    DropdownMenu(expanded=quickDelayMenu,onDismissRequest={quickDelayMenu=false}) { (3..10).forEach { value -> DropdownMenuItem(text={Text("${value}s")},onClick={quickDelayMenu=false;scope.launch{prefs.timerSeconds(value)}}) } }
+                }
+                var quickStopMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick={quickStopMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${if(pref.maxRecordSeconds==0) context.getString(com.lumicat.app.R.string.timer_off) else if(pref.maxRecordSeconds<60) "${pref.maxRecordSeconds}s" else "${pref.maxRecordSeconds/60} min"}") }
+                    DropdownMenu(expanded=quickStopMenu,onDismissRequest={quickStopMenu=false}) { listOf(0,15,30,50,60,120,180,240,300,360,420,480,540,600).forEach { value -> DropdownMenuItem(text={Text(when(value){0->context.getString(com.lumicat.app.R.string.timer_off);15->"15s";30->"30s";50->"50s";60->context.getString(com.lumicat.app.R.string.one_minute);else->"${value/60} ${context.getString(com.lumicat.app.R.string.minutes_unit)}"})},onClick={quickStopMenu=false;scope.launch{prefs.maxSeconds(value)}}) } }
+                }
+            }
+        }
         if(showSettings) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(.28f)).clickable { showSettings=false })
             CompositionLocalProvider(LocalContentColor provides if(darkUi) Color.White else Color(0xFF251B31)) {
