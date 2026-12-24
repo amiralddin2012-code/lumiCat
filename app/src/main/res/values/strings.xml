@@ -15,4 +15,8 @@
 <string name="appearance">Appearance</string><string name="theme_light">Light</string><string name="theme_dark">Dark</string><string name="theme_system">System</string><string name="app_icon_shape">App icon style</string><string name="video_aspect_ratio">Video and preview aspect ratio</string><string name="drag_preview_hint">Drag the camera preview to move it around the screen</string><string name="professional_color_wheel">Professional color wheel</string><string name="output_folder">Output folder</string><string name="donation_thanks">Thanks for supporting the development of lumiCat</string><string name="camera_starting">The camera will start in a moment…</string><string name="buy_coffee">☕ Buy Me a Coffee</string>
 <string name="timer_settings">Countdown timer</string><string name="timer_mode">Apply timer to</string><string name="timer_off">Off</string><string name="timer_photo">Photos only</string><string name="timer_video">Videos only</string><string name="timer_both">Photos and videos</string><string name="timer_duration">Countdown duration</string><string name="timer_hint">The countdown applies in both shutter-button and swipe modes.</string>
 <string name="made_with_love">Made with love by pointtech©</string><string name="tone_neon">Neon</string><string name="tone_pink">Pink</string><string name="tone_blue">Blue</string><string name="tone_purple">Purple</string><string name="tone_green">Green</string>
+<string name="photo_capturing">Capturing photo…</string>
+<string name="video_starting">Starting video recording…</string>
+<string name="video_stopping">Stopping video recording…</string>
+<string name="recording_elapsed">REC · %1$d s</string>
 </resources>
