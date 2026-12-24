@@ -211,22 +211,26 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                         released=!change.pressed
                     }
                     val endPoint=startPoint+total
-                    val bottomBandStart=h-220.dp.toPx()
-                    val bottomBandEnd=h-18.dp.toPx()
+                    val bottomBandStart=h-190.dp.toPx()
+                    val bottomBandEnd=h-8.dp.toPx()
                     val bottomStart=startPoint.y in bottomBandStart..bottomBandEnd
-                    val bottomEnd=endPoint.y in (h-220.dp.toPx())..(h-10.dp.toPx())
-                    val startsCenter=startPoint.x in (w*.22f)..(w*.78f) &&
-                        startPoint.y in (h*.12f)..(h*.88f)
-                    val startsRight=startPoint.x>=w*.68f &&
-                        startPoint.y in (h*.12f)..(h*.88f)
-                    val opensVideoPanel=total.x < -65f && endPoint.x<=w*.72f &&
-                        startPoint.x>=w*.74f && endPoint.y<=h*.70f
-                    if(onPreview) {
+                    val bottomEnd=endPoint.y in (h-190.dp.toPx())..(h-8.dp.toPx())
+                    val centerX=startPoint.x in (w*.20f)..(w*.80f)
+                    val upperMiddle=startPoint.x in (w*.55f)..(w*.82f) &&
+                        startPoint.y in (h*.16f)..(h*.62f)
+                    val horizontalLeft=total.x < -65f &&
+                        kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.25f
+                    val opensVideoPanel=upperMiddle && horizontalLeft &&
+                        endPoint.x>=w*.22f && endPoint.y in (h*.10f)..(h*.72f)
+                    val opensColorPanel=bottomStart && centerX &&
+                        total.y < -60f && kotlin.math.abs(total.y)>kotlin.math.abs(total.x)*1.15f
+                    val opensSettingsPanel=startPoint.y<=h*.18f &&
+                        startPoint.x in (w*.20f)..(w*.80f) &&
+                        total.y>60f && kotlin.math.abs(total.y)>kotlin.math.abs(total.x)*1.15f
+                    if(onPreview && !(opensVideoPanel && pref.captureMode=="swipe")) {
                         when {
-                            opensVideoPanel && edgePanelCandidate -> showVideoSettings=true
                             !moved -> previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } }
-                            edgePanelCandidate && total.x < -65f && kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.15f -> showVideoSettings=true
-                            edgePanelCandidate && !previewDragged -> {
+                            !previewDragged -> {
                                 val maxX=(w-pw)/2f
                                 val minY=(-58).dp.toPx()
                                 val maxY=(h-ph-58.dp.toPx()).coerceAtLeast(minY)
@@ -235,23 +239,20 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                         }
                     } else if(moved && pref.captureMode=="swipe") {
                         when {
-                            recording && startsRight && bottomEnd &&
-                                endPoint.x in (w*.25f)..(w*.75f) -> {
+                            opensVideoPanel -> showVideoSettings=true
+                            opensColorPanel -> showColors=true
+                            opensSettingsPanel -> showSettings=true
+                            recording && bottomStart && bottomEnd -> {
                                 engine.stopVideo()
                                 recording=false
                                 captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)
                             }
-                            !recording && bottomEnd &&
-                                ((startsCenter && endPoint.x<=w*.32f && endPoint.y>startPoint.y+18f) ||
-                                 (bottomStart && startPoint.x>w*.52f && total.x < -65f)) ->
+                            !recording && bottomStart && bottomEnd && centerX &&
+                                total.x < -65f && kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.15f ->
                                 captureWithOptionalTimer(false)
-                            !recording && bottomEnd &&
-                                ((startsCenter && endPoint.x>=w*.68f && endPoint.y>startPoint.y+18f) ||
-                                 (bottomStart && startPoint.x<w*.48f && total.x>65f)) ->
+                            !recording && bottomStart && bottomEnd && centerX &&
+                                total.x > 65f && kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.15f ->
                                 captureWithOptionalTimer(true)
-                            opensVideoPanel -> showVideoSettings=true
-                            startPoint.y>h*.72f && total.y < -60f -> showColors=true
-                            startPoint.y<h*.22f && total.y>60f -> showSettings=true
                         }
                     }
                 }
