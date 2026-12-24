@@ -164,7 +164,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         })
         // Camera preview: computed to occupy 7% of available screen area, 9:16 portrait.
-        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).offset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures(onDrag = { change, dragAmount -> previewOffset=Offset(previewOffset.x+dragAmount.x,previewOffset.y+dragAmount.y); change.consume() }) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).offset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures(onDrag = { change, dragAmount -> previewOffset=Offset(previewOffset.x-dragAmount.x,previewOffset.y-dragAmount.y); change.consume() }) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
             AndroidView(factory={ ctx -> PreviewView(ctx).apply { layoutParams=ViewGroup.LayoutParams(-1,-1); scaleType=PreviewView.ScaleType.FILL_CENTER; implementationMode=PreviewView.ImplementationMode.COMPATIBLE; previewRef=Preview.Builder().build().also { it.setSurfaceProvider(surfaceProvider) } } }, modifier=Modifier.fillMaxSize(), update={ view ->
                 if(previewRef==null) previewRef=Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
                 view.scaleX=if(pref.mirror && engine.isFront()) -1f else 1f
@@ -178,25 +178,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(76.dp).pointerInput(recording) {
                 detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false;captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)}else captureWithOptionalTimer(false) },onLongPress={ if(!recording) captureWithOptionalTimer(true) })
             },Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val w=size.width; val h=size.height
-                    val cat=Path().apply {
-                        moveTo(w*.12f,h*.38f); lineTo(w*.08f,h*.06f); quadraticTo(w*.07f,h*.01f,w*.13f,h*.04f)
-                        lineTo(w*.38f,h*.22f); quadraticTo(w*.5f,h*.18f,w*.62f,h*.22f)
-                        lineTo(w*.87f,h*.04f); quadraticTo(w*.93f,h*.01f,w*.92f,h*.06f)
-                        lineTo(w*.88f,h*.38f); cubicTo(w*.99f,h*.52f,w*.91f,h*.91f,w*.5f,h*.96f)
-                        cubicTo(w*.09f,h*.91f,w*.01f,h*.52f,w*.12f,h*.38f); close()
-                    }
-                    drawPath(cat,Color.White.copy(.96f))
-                    drawPath(cat,Color(0xFF9B55E8),style=androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
-                    drawCircle(Color(0xFF352047),w*.045f,Offset(w*.36f,h*.51f))
-                    drawCircle(Color(0xFF352047),w*.045f,Offset(w*.64f,h*.51f))
-                    val nose=Path().apply { moveTo(w*.46f,h*.62f); quadraticTo(w*.5f,h*.59f,w*.54f,h*.62f); lineTo(w*.5f,h*.67f); close() }
-                    drawPath(nose,Color(0xFFFF72C6))
-                    drawLine(Color(0xFF352047),Offset(w*.5f,h*.67f),Offset(w*.5f,h*.72f),2.dp.toPx())
-                    drawLine(Color(0xFF352047),Offset(w*.5f,h*.72f),Offset(w*.43f,h*.75f),2.dp.toPx())
-                    drawLine(Color(0xFF352047),Offset(w*.5f,h*.72f),Offset(w*.57f,h*.75f),2.dp.toPx())
-                }
+                Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription=stringResource(com.lumicat.app.R.string.app_name),modifier=Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)))
                 if(recording) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(12.dp).background(Color.Red,CircleShape).border(1.dp,Color.White,CircleShape))
             }
         }
@@ -243,7 +225,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.grid),Modifier.weight(1f)); Switch(pref.grid,{ scope.launch { prefs.grid(it) } }) }
                 var qMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={qMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_quality)} · ${pref.quality}p") }; DropdownMenu(expanded=qMenu,onDismissRequest={qMenu=false}) { listOf("720","1080","4K").forEach { DropdownMenuItem(text={Text(it)},onClick={qMenu=false;scope.launch{prefs.quality(it)}}) } } }
-                Box { OutlinedButton(onClick={aspectMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_aspect_ratio)} · ${pref.aspectRatio}") }; DropdownMenu(expanded=aspectMenu,onDismissRequest={aspectMenu=false}) { listOf("9:16","16:9","4:3").forEach { v->DropdownMenuItem(text={Text(v)},onClick={aspectMenu=false;scope.launch{prefs.aspectRatio(v)}}) } } }
+                Box { OutlinedButton(onClick={aspectMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_aspect_ratio)} · ${pref.aspectRatio}") }; DropdownMenu(expanded=aspectMenu,onDismissRequest={aspectMenu=false}) { listOf("9:16","16:9","1:1","4:3","4:5","5:4","3:4","2:3","3:2").forEach { v->DropdownMenuItem(text={Text(v)},onClick={aspectMenu=false;scope.launch{prefs.aspectRatio(v)}}) } } }
                 Text(stringResource(com.lumicat.app.R.string.drag_preview_hint),fontSize=11.sp,color=Color.Gray)
                 var durationMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={durationMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${pref.maxRecordSeconds}s") }; DropdownMenu(expanded=durationMenu,onDismissRequest={durationMenu=false}) { listOf(30,60,90,120,180,300).forEach { sec -> DropdownMenuItem(text={Text("${sec}s")},onClick={durationMenu=false;scope.launch{prefs.maxSeconds(sec)}}) } } }
