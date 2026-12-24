@@ -7,4 +7,8 @@
 <string name="appearance">Apariencia</string><string name="theme_light">Claro</string><string name="theme_dark">Oscuro</string><string name="theme_system">Sistema</string><string name="app_icon_shape">Estilo del icono</string><string name="video_aspect_ratio">Relación de aspecto del vídeo y la vista previa</string><string name="drag_preview_hint">Arrastra la vista previa de la cámara para moverla</string><string name="professional_color_wheel">Rueda de color profesional</string><string name="output_folder">Carpeta de salida</string><string name="donation_thanks">Gracias por apoyar el desarrollo de lumiCat</string><string name="camera_starting">La cámara se iniciará en un momento…</string><string name="buy_coffee">☕ Invítame a un café</string>
 <string name="timer_settings">Temporizador de cuenta atrás</string><string name="timer_mode">Aplicar temporizador a</string><string name="timer_off">Desactivado</string><string name="timer_photo">Solo fotos</string><string name="timer_video">Solo vídeos</string><string name="timer_both">Fotos y vídeos</string><string name="timer_duration">Duración de la cuenta atrás</string><string name="timer_hint">La cuenta atrás funciona tanto con botones como con gestos.</string>
 <string name="made_with_love">Hecho con cariño por pointtech©</string><string name="tone_neon">Neón</string><string name="tone_pink">Rosa</string><string name="tone_blue">Azul</string><string name="tone_purple">Morado</string><string name="tone_green">Verde</string>
+<string name="photo_capturing">Capturando foto…</string>
+<string name="video_starting">Iniciando la grabación…</string>
+<string name="video_stopping">Deteniendo la grabación…</string>
+<string name="recording_elapsed">REC · %1$d s</string>
 </resources>
