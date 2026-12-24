@@ -63,6 +63,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     var brightness by remember { mutableFloatStateOf(1f) }
     var showColors by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showVideoSettings by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var cameraReady by remember { mutableStateOf(false) }
@@ -84,6 +85,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     fun captureWithOptionalTimer(video:Boolean) {
         if (captureInProgress || countdown > 0 || recording) return
         captureInProgress = true
+        showOutputButton = false
         scope.launch {
             try {
                 val applies = when (pref.timerMode) { "photo" -> !video; "video" -> video; "both" -> true; else -> false }
@@ -96,6 +98,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                     engine.startVideo(audioEnabled=microphoneGranted) { ok,msg ->
                         if (ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) {
                             recording=true
+                            showOutputButton=false
                             captureStatus=context.getString(com.lumicat.app.R.string.recording_status)
                         }
                         if (msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) {
@@ -137,26 +140,25 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         val previewW=sqrt(.07f * sw.value * sh.value * ratio).dp
         val previewH=previewW/ratio
         // The light fill and gesture detector share the same surface.
-        Box(Modifier.fillMaxSize().background(light).pointerInput(showColors,showSettings,recording,pref.captureMode) {
-            if (!showColors && !showSettings) {
-                var startedAt=0L
+        Box(Modifier.fillMaxSize().background(light).pointerInput(showColors,showSettings,showVideoSettings,recording,pref.captureMode) {
+            if (!showColors && !showSettings && !showVideoSettings) {
                 var startPoint=Offset.Zero
                 var total=Offset.Zero
                 detectDragGestures(
-                    onDragStart={ startPoint=it; startedAt=System.currentTimeMillis(); total=Offset.Zero },
+                    onDragStart={ startPoint=it; total=Offset.Zero },
                     onDragEnd={
-                        val elapsed=System.currentTimeMillis()-startedAt
+                        val bottomTop=size.height-110.dp.toPx()
+                        val bottomBottom=size.height-24.dp.toPx()
+                        val moved=kotlin.math.abs(total.x)+kotlin.math.abs(total.y)>35f
                         when {
-                            pref.captureMode=="swipe" && kotlin.math.abs(total.x)>90f -> {
-                                if (recording) { engine.stopVideo(); recording=false }
-                                else if (total.x<0f) {
-                                    captureWithOptionalTimer(false)
-                                } else {
-                                    captureWithOptionalTimer(true)
-                                }
+                            pref.captureMode=="swipe" && moved && startPoint.y in bottomTop..bottomBottom -> when {
+                                startPoint.x>=size.width*0.66f -> if(!recording) captureWithOptionalTimer(false)
+                                startPoint.x<=size.width*0.34f -> if(!recording) captureWithOptionalTimer(true)
+                                else -> if(recording) { engine.stopVideo(); recording=false; captureStatus=context.getString(com.lumicat.app.R.string.video_stopping) }
                             }
-                            startPoint.y > size.height*0.72f && total.y < -90f -> showColors=true
-                            startPoint.y < size.height*0.22f && total.y > 90f -> showSettings=true
+                            pref.captureMode=="swipe" && startPoint.x>=size.width*0.66f && startPoint.y<size.height*0.48f && moved -> showVideoSettings=true
+                            startPoint.y>size.height*0.72f && total.y< -60f -> showColors=true
+                            startPoint.y<size.height*0.22f && total.y>60f -> showSettings=true
                         }
                     },
                     onDrag={ change,amount -> total += amount; change.consume() }
@@ -164,7 +166,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         })
         // Camera preview: computed to occupy 7% of available screen area, 9:16 portrait.
-        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).offset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures(onDrag = { change, dragAmount -> previewOffset=Offset(previewOffset.x+dragAmount.x,previewOffset.y+dragAmount.y); change.consume() }) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).absoluteOffset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures(onDrag = { change, dragAmount -> previewOffset=Offset(previewOffset.x-dragAmount.x,previewOffset.y-dragAmount.y); change.consume() }) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
             AndroidView(factory={ ctx -> PreviewView(ctx).apply { layoutParams=ViewGroup.LayoutParams(-1,-1); scaleType=PreviewView.ScaleType.FILL_CENTER; implementationMode=PreviewView.ImplementationMode.COMPATIBLE; previewRef=Preview.Builder().build().also { it.setSurfaceProvider(surfaceProvider) } } }, modifier=Modifier.fillMaxSize(), update={ view ->
                 if(previewRef==null) previewRef=Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
                 view.scaleX=if(pref.mirror && engine.isFront()) -1f else 1f
@@ -178,14 +180,14 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(76.dp).pointerInput(recording) {
                 detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false;captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)}else captureWithOptionalTimer(false) },onLongPress={ if(!recording) captureWithOptionalTimer(true) })
             },Alignment.Center) {
-                Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription=stringResource(com.lumicat.app.R.string.app_name),modifier=Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)))
+                Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription=stringResource(com.lumicat.app.R.string.app_name),modifier=Modifier.fillMaxSize())
                 if(recording) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(12.dp).background(Color.Red,CircleShape).border(1.dp,Color.White,CircleShape))
             }
         }
         if(countdown>0) Text(countdown.toString(),Modifier.align(Alignment.Center).background(Color.Black.copy(.55f),CircleShape).padding(24.dp),color=Color.White,fontSize=48.sp,fontWeight=FontWeight.Bold)
         if(captureStatus!=null) {
             LaunchedEffect(captureStatus, recording) {
-                if(!recording) { delay(2200); if(captureStatus!=context.getString(com.lumicat.app.R.string.recording_status)) captureStatus=null }
+                { val shown=captureStatus; delay(2200); if(captureStatus==shown) captureStatus=null }
             }
             Text(captureStatus!!,Modifier.align(Alignment.TopCenter).padding(top=58.dp).background(Color.Black.copy(.78f),RoundedCornerShape(14.dp)).border(1.dp,Color.White.copy(.25f),RoundedCornerShape(14.dp)).padding(horizontal=16.dp,vertical=10.dp),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
         }
@@ -216,7 +218,10 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Box { OutlinedButton(onClick={timerDurationMenu=true},Modifier.fillMaxWidth(),enabled=pref.timerMode!="off") { Text("${stringResource(com.lumicat.app.R.string.timer_duration)} · ${pref.timerSeconds}s") }; DropdownMenu(expanded=timerDurationMenu,onDismissRequest={timerDurationMenu=false}) { (3..10).forEach { n -> DropdownMenuItem(text={Text("${n}s")},onClick={timerDurationMenu=false;scope.launch{prefs.timerSeconds(n)}}) } } }
                 Text(stringResource(com.lumicat.app.R.string.timer_hint),fontSize=11.sp,color=Color.Gray)
                 var durationMenu by remember { mutableStateOf(false) }
-                Box { OutlinedButton(onClick={durationMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${if(pref.maxRecordSeconds==0) stringResource(com.lumicat.app.R.string.timer_off) else "${pref.maxRecordSeconds}s"}") }; DropdownMenu(expanded=durationMenu,onDismissRequest={durationMenu=false}) { listOf(0,15,30,60,90,120,180,300).forEach { sec -> DropdownMenuItem(text={Text(if(sec==0) context.getString(com.lumicat.app.R.string.timer_off) else "${sec}s")},onClick={durationMenu=false;scope.launch{prefs.maxSeconds(sec)}}) } } }
+                Box { OutlinedButton(onClick={durationMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${if(pref.maxRecordSeconds==0) stringResource(com.lumicat.app.R.string.timer_off) else if(pref.maxRecordSeconds<60) "${pref.maxRecordSeconds} ${context.getString(com.lumicat.app.R.string.seconds_unit)}" else if(pref.maxRecordSeconds==60) context.getString(com.lumicat.app.R.string.one_minute) else "${pref.maxRecordSeconds/60} ${context.getString(com.lumicat.app.R.string.minutes_unit)}"}") }; DropdownMenu(expanded=durationMenu,onDismissRequest={durationMenu=false}) { listOf(0,15,30,50,60,120,180,240,300,360,420,480,540,600).forEach { sec ->
+                    val label=when(sec) { 0->context.getString(com.lumicat.app.R.string.timer_off); 15->"15 ${context.getString(com.lumicat.app.R.string.seconds_unit)}"; 30->"30 ${context.getString(com.lumicat.app.R.string.seconds_unit)}"; 50->"50 ${context.getString(com.lumicat.app.R.string.seconds_unit)}"; 60->context.getString(com.lumicat.app.R.string.one_minute); else->"${sec/60} ${context.getString(com.lumicat.app.R.string.minutes_unit)}" }
+                    DropdownMenuItem(text={Text(label)},onClick={durationMenu=false;scope.launch{prefs.maxSeconds(sec)}})
+                } } }
                 Text(stringResource(com.lumicat.app.R.string.capture_method),fontWeight=FontWeight.SemiBold)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick={scope.launch{prefs.captureMode("button")}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(pref.captureMode=="button") Color(0xFFE9D9FF) else Color.Transparent)) { Text(stringResource(com.lumicat.app.R.string.capture_buttons)) }
@@ -253,7 +258,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Text(stringResource(com.lumicat.app.R.string.swipe_down_close),fontSize=11.sp,color=Color.Gray,modifier=Modifier.align(Alignment.CenterHorizontally))
             }
         }
-        if(showOutputButton) Button(onClick={showOutputButton=false;activity.openOutput(outputKind)},modifier=Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end=14.dp,bottom=94.dp)) { Icon(Icons.Default.FolderOpen,null); Spacer(Modifier.width(6.dp)); Text(stringResource(com.lumicat.app.R.string.output_folder)) }
+        if(showOutputButton && !recording && !captureInProgress) Button(onClick={showOutputButton=false;activity.openOutput(outputKind)},modifier=Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end=14.dp,bottom=94.dp)) { Icon(Icons.Default.FolderOpen,null); Spacer(Modifier.width(6.dp)); Text(stringResource(com.lumicat.app.R.string.output_folder)) }
         if(showDonation) Box(Modifier.fillMaxSize().background(Color(0xF5100B20)),Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp),modifier=Modifier.padding(28.dp)) { Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription="lumiCat icon",modifier=Modifier.size(112.dp).clip(RoundedCornerShape(24.dp))); Text("lumiCat",fontSize=30.sp,fontWeight=FontWeight.ExtraBold,color=Color.White); Text(stringResource(com.lumicat.app.R.string.made_with_love),color=Color.White); Text("pointtech91@gmail.com",color=Color(0xFFB9A8D8)); Button(onClick={activity.donate()}) { Text(stringResource(com.lumicat.app.R.string.buy_coffee),fontWeight=FontWeight.Bold) }; Text(stringResource(com.lumicat.app.R.string.donation_thanks),color=Color.White.copy(.8f)); Text(stringResource(com.lumicat.app.R.string.camera_starting),color=Color.White.copy(.65f),fontSize=12.sp) } }
         if(showHelp) AlertDialog(onDismissRequest={showHelp=false},confirmButton={TextButton(onClick={showHelp=false}){Text(stringResource(com.lumicat.app.R.string.close))}},title={Text(stringResource(com.lumicat.app.R.string.how_to_shoot))},text={Text(stringResource(com.lumicat.app.R.string.help_text))})
         if(showAbout) AlertDialog(onDismissRequest={showAbout=false},confirmButton={TextButton(onClick={showAbout=false}){Text(stringResource(com.lumicat.app.R.string.close))}},title={Text(stringResource(com.lumicat.app.R.string.about))},text={Text(stringResource(com.lumicat.app.R.string.about_text,"1.1.0",2))})
