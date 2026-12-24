@@ -133,7 +133,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val sw=maxWidth; val sh=maxHeight
-        val ratio=when(pref.aspectRatio){"16:9"->16f/9f;"1:1"->1f;"4:5"->4f/5f;"4:3"->4f/3f;else->9f/16f}
+        val ratio=when(pref.aspectRatio){"16:9"->16f/9f;"1:1"->1f;"4:5"->4f/5f;"5:4"->5f/4f;"3:4"->3f/4f;"2:3"->2f/3f;"3:2"->3f/2f;"4:3"->4f/3f;else->9f/16f}
         val previewW=sqrt(.07f * sw.value * sh.value * ratio).dp
         val previewH=previewW/ratio
         // The light fill and gesture detector share the same surface.
