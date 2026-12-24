@@ -11,4 +11,6 @@
 <string name="video_starting">正在开始录像…</string>
 <string name="video_stopping">正在停止录像…</string>
 <string name="recording_elapsed">录制 · %1$d 秒</string>
+<string name="camera_settings">相机设置</string>
+<string name="video_settings">视频设置</string>
 </resources>
