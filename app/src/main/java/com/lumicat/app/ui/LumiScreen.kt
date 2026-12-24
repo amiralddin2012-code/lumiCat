@@ -164,7 +164,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         })
         // Camera preview: computed to occupy 7% of available screen area, 9:16 portrait.
-        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).offset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures(onDrag = { change, dragAmount -> previewOffset=Offset(previewOffset.x-dragAmount.x,previewOffset.y-dragAmount.y); change.consume() }) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).offset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures(onDrag = { change, dragAmount -> previewOffset=Offset(previewOffset.x+dragAmount.x,previewOffset.y+dragAmount.y); change.consume() }) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
             AndroidView(factory={ ctx -> PreviewView(ctx).apply { layoutParams=ViewGroup.LayoutParams(-1,-1); scaleType=PreviewView.ScaleType.FILL_CENTER; implementationMode=PreviewView.ImplementationMode.COMPATIBLE; previewRef=Preview.Builder().build().also { it.setSurfaceProvider(surfaceProvider) } } }, modifier=Modifier.fillMaxSize(), update={ view ->
                 if(previewRef==null) previewRef=Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
                 view.scaleX=if(pref.mirror && engine.isFront()) -1f else 1f
@@ -191,7 +191,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         }
         if(recording) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=88.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(Color.Red,CircleShape)); Spacer(Modifier.width(5.dp)); Text(stringResource(com.lumicat.app.R.string.recording_elapsed,seconds),color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.background(Color.Black.copy(.55f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp, vertical=3.dp)) }
         if(cameraError!=null) Text(cameraError!!,Modifier.align(Alignment.TopCenter).padding(12.dp).background(Color.Black.copy(.55f),RoundedCornerShape(10.dp)).padding(8.dp),color=Color.White,fontSize=12.sp)
-        Column(Modifier.align(Alignment.TopEnd).padding(top=10.dp,end=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        if(pref.captureMode!="swipe") Column(Modifier.align(Alignment.TopEnd).padding(top=10.dp,end=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
             IconButton(onClick={showSettings=true},modifier=Modifier.background(Color.Black.copy(.12f),CircleShape)) { Icon(Icons.Default.Tune,null,tint=Color.DarkGray) }
             IconButton(onClick={activity.donate()},modifier=Modifier.size(42.dp).background(Color(0xFF6B3F2A).copy(alpha=.88f),CircleShape)) {
                 Text("☕",fontSize=21.sp)
@@ -221,17 +221,17 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                     OutlinedButton(onClick={scope.launch{prefs.captureMode("swipe")}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(pref.captureMode=="swipe") Color(0xFFE9D9FF) else Color.Transparent)) { Text(stringResource(com.lumicat.app.R.string.capture_swipe)) }
                 }
                 Text(stringResource(com.lumicat.app.R.string.capture_mode_help),fontSize=11.sp,color=Color.Gray)
-                Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.mirror_camera),Modifier.weight(1f)); Switch(pref.mirror,{ scope.launch { prefs.mirror(it) } }) }
+                Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.camera_settings),fontWeight=FontWeight.SemiBold)\n                Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.mirror_camera),Modifier.weight(1f)); Switch(pref.mirror,{ scope.launch { prefs.mirror(it) } }) } }
                 Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.grid),Modifier.weight(1f)); Switch(pref.grid,{ scope.launch { prefs.grid(it) } }) }
-                var qMenu by remember { mutableStateOf(false) }
+                Text(stringResource(com.lumicat.app.R.string.video_settings),fontWeight=FontWeight.SemiBold)\n                var qMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={qMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_quality)} · ${pref.quality}p") }; DropdownMenu(expanded=qMenu,onDismissRequest={qMenu=false}) { listOf("720","1080","4K").forEach { DropdownMenuItem(text={Text(it)},onClick={qMenu=false;scope.launch{prefs.quality(it)}}) } } }
                 Box { OutlinedButton(onClick={aspectMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_aspect_ratio)} · ${pref.aspectRatio}") }; DropdownMenu(expanded=aspectMenu,onDismissRequest={aspectMenu=false}) { listOf("9:16","16:9","1:1","4:3","4:5","5:4","3:4","2:3","3:2").forEach { v->DropdownMenuItem(text={Text(v)},onClick={aspectMenu=false;scope.launch{prefs.aspectRatio(v)}}) } } }
                 Text(stringResource(com.lumicat.app.R.string.drag_preview_hint),fontSize=11.sp,color=Color.Gray)
                 var durationMenu by remember { mutableStateOf(false) }
-                Box { OutlinedButton(onClick={durationMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${pref.maxRecordSeconds}s") }; DropdownMenu(expanded=durationMenu,onDismissRequest={durationMenu=false}) { listOf(30,60,90,120,180,300).forEach { sec -> DropdownMenuItem(text={Text("${sec}s")},onClick={durationMenu=false;scope.launch{prefs.maxSeconds(sec)}}) } } }
+                Box { OutlinedButton(onClick={durationMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${if(pref.maxRecordSeconds==0) stringResource(com.lumicat.app.R.string.timer_off) else "${pref.maxRecordSeconds}s"}") }; DropdownMenu(expanded=durationMenu,onDismissRequest={durationMenu=false}) { listOf(0,15,30,60,90,120,180,300).forEach { sec -> DropdownMenuItem(text={Text(if(sec==0) context.getString(com.lumicat.app.R.string.timer_off) else "${sec}s")},onClick={durationMenu=false;scope.launch{prefs.maxSeconds(sec)}}) } } }
                 OutlinedButton(onClick={showHelp=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.HelpOutline,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.how_to_shoot)) }
                 OutlinedButton(onClick={showAbout=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.Info,null); Spacer(Modifier.width(8.dp)); Text("${stringResource(com.lumicat.app.R.string.about)} · 1.1.0") }
-                Button(onClick={activity.donate()},Modifier.fillMaxWidth()) { Icon(Icons.Default.Favorite,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.buy_coffee)) }
+                
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { Button(onClick={activity.rateApp()},Modifier.weight(1f)) { Text(stringResource(com.lumicat.app.R.string.rate_app)) }; OutlinedButton(onClick={activity.email()},Modifier.weight(1f)) { Text(stringResource(com.lumicat.app.R.string.contact)) } }
                 TextButton(onClick={showSettings=false},Modifier.align(Alignment.End)) { Text(stringResource(com.lumicat.app.R.string.close)) }
             }
@@ -247,7 +247,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Text(stringResource(com.lumicat.app.R.string.hue),fontSize=12.sp); Slider(value=hue,onValueChange={hue=it;light=Color.hsv(hue,saturation,brightness)},valueRange=0f..360f)
                 Text(stringResource(com.lumicat.app.R.string.saturation),fontSize=12.sp); Slider(value=saturation,onValueChange={saturation=it;light=Color.hsv(hue,saturation,brightness)},valueRange=0f..1f)
                 Text(stringResource(com.lumicat.app.R.string.brightness),fontSize=12.sp); Slider(value=brightness,onValueChange={brightness=it;light=Color.hsv(hue,saturation,brightness).copy(alpha=1f);setBrightness(it)},valueRange=.1f..1f)
-                Text(stringResource(com.lumicat.app.R.string.swipe_down_close),fontSize=11.sp,color=Color.Gray,modifier=Modifier.align(Alignment.CenterHorizontally))
+                Button(onClick={activity.donate()},Modifier.fillMaxWidth()) { Icon(Icons.Default.Favorite,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.buy_coffee)) }\n                Text(stringResource(com.lumicat.app.R.string.swipe_down_close),fontSize=11.sp,color=Color.Gray,modifier=Modifier.align(Alignment.CenterHorizontally))
             }
         }
         if(showOutputButton) Button(onClick={showOutputButton=false;activity.openOutput(outputKind)},modifier=Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end=14.dp,bottom=94.dp)) { Icon(Icons.Default.FolderOpen,null); Spacer(Modifier.width(6.dp)); Text(stringResource(com.lumicat.app.R.string.output_folder)) }
