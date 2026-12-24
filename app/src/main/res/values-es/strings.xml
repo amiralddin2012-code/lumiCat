@@ -11,4 +11,6 @@
 <string name="video_starting">Iniciando la grabación…</string>
 <string name="video_stopping">Deteniendo la grabación…</string>
 <string name="recording_elapsed">REC · %1$d s</string>
+<string name="camera_settings">Ajustes de cámara</string>
+<string name="video_settings">Ajustes de vídeo</string>
 </resources>
