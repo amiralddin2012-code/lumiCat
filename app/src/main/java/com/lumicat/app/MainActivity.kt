@@ -70,9 +70,10 @@ class MainActivity : AppCompatActivity() {
     fun setLauncherIcon(tone:String) {
         val aliases=mapOf("current" to "IconCurrent","glass" to "IconGlass","metallic" to "IconMetallic","neon" to "IconNeon","modern" to "IconModern")
         val pm=packageManager
+        val selected = if (tone in aliases) tone else "current"
         aliases.forEach { (key,cls) ->
             val component=ComponentName(this, "com.lumicat.app.$cls")
-            pm.setComponentEnabledSetting(component, if(key==tone) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+            pm.setComponentEnabledSetting(component, if(key==selected) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
         }
     }
     // A visible store listing is more reliable than the quota-limited in-app review prompt.
