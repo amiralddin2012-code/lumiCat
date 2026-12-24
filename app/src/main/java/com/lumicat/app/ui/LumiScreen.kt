@@ -154,7 +154,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                             pref.captureMode=="swipe" && moved && startPoint.y in bottomTop..bottomBottom -> when {
                                 startPoint.x>=size.width*0.66f -> if(!recording) captureWithOptionalTimer(false)
                                 startPoint.x<=size.width*0.34f -> if(!recording) captureWithOptionalTimer(true)
-                                else -> if(recording) { engine.stopVideo(); recording=false; captureStatus=context.getString(com.lumicat.app.R.string.video_stopping) }
+                                else -> if(recording && total.x < -35f) { engine.stopVideo(); recording=false; captureStatus=context.getString(com.lumicat.app.R.string.video_stopping) }
                             }
                             pref.captureMode=="swipe" && startPoint.x>=size.width*0.66f && startPoint.y<size.height*0.48f && moved -> showVideoSettings=true
                             startPoint.y>size.height*0.72f && total.y< -60f -> showColors=true
