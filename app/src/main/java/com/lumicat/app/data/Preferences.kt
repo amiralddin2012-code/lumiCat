@@ -17,7 +17,7 @@ data class AppPrefs(
     val timerSeconds:Int=5,
     val themeMode:String="dark",
     val aspectRatio:String="9:16",
-    val iconTone:String="neon"
+    val iconTone:String="current"
 )
 class Preferences(private val context:Context) {
     private object K {
@@ -31,7 +31,7 @@ class Preferences(private val context:Context) {
             it[K.lang] ?: "system", it[K.mirror] ?: true, it[K.grid] ?: false,
             it[K.quality] ?: "1080", it[K.max] ?: 0, it[K.captureMode] ?: "button",
             it[K.timerMode] ?: "off", it[K.timerSeconds] ?: 5,
-            it[K.themeMode] ?: "dark", it[K.aspectRatio] ?: "9:16", it[K.iconTone] ?: "neon"
+            it[K.themeMode] ?: "dark", it[K.aspectRatio] ?: "9:16", it[K.iconTone] ?: "current"
         )
     }
     suspend fun language(v:String)=context.dataStore.edit { it[K.lang]=v }
@@ -44,5 +44,5 @@ class Preferences(private val context:Context) {
     suspend fun timerSeconds(v:Int)=context.dataStore.edit { it[K.timerSeconds]=v.coerceIn(3,10) }
     suspend fun themeMode(v:String)=context.dataStore.edit { it[K.themeMode]=if(v in listOf("dark","light","system")) v else "dark" }
     suspend fun aspectRatio(v:String)=context.dataStore.edit { it[K.aspectRatio]=if(v in listOf("9:16","16:9","1:1","4:3","4:5","5:4","3:4","2:3","3:2")) v else "9:16" }
-    suspend fun iconTone(v:String)=context.dataStore.edit { it[K.iconTone]=if(v in listOf("neon","pink","blue","purple","green")) v else "neon" }
+    suspend fun iconTone(v:String)=context.dataStore.edit { it[K.iconTone]=if(v in listOf("current","glass","metallic","neon","modern")) v else "current" }
 }
