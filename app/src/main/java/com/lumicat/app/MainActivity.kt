@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity() {
         runCatching { startActivity(intent) }.onFailure { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("content://media/external/"))) } }
     }
     fun setLauncherIcon(tone:String) {
-        val aliases=mapOf("neon" to "IconNeon","pink" to "IconPink","blue" to "IconBlue","purple" to "IconPurple","green" to "IconGreen")
+        val aliases=mapOf("current" to "IconCurrent","glass" to "IconGlass","metallic" to "IconMetallic","neon" to "IconNeon","modern" to "IconModern")
         val pm=packageManager
         aliases.forEach { (key,cls) ->
             val component=ComponentName(this, "com.lumicat.app.$cls")
