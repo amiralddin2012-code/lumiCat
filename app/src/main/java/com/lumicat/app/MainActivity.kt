@@ -57,6 +57,8 @@ class MainActivity : AppCompatActivity() {
         setContent { LumiScreen(activity=this, prefs=prefs, cameraGranted=cameraGranted, microphoneGranted=microphoneGranted, setBrightness={ v -> val lp=window.attributes; lp.screenBrightness=v.coerceIn(0.05f,1f); window.attributes=lp }) }
     }
     fun restoreBrightness() { val lp=window.attributes; lp.screenBrightness=originalBrightness; window.attributes=lp }
+    fun appVersionName(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.1.0"
+    fun appBuildNumber(): Long = packageManager.getPackageInfo(packageName, 0).longVersionCode
     override fun onDestroy() { restoreBrightness(); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onDestroy() }
     fun email() { val i=Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:pointtech91@gmail.com?subject="+Uri.encode("lumiCat feedback"))); runCatching { startActivity(i) } }
     fun donate() { val i=Intent(Intent.ACTION_VIEW, Uri.parse("https://www.buymeacoffee.com/")); runCatching { startActivity(i) } }
