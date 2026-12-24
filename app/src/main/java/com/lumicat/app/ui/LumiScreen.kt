@@ -300,7 +300,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Box { OutlinedButton(onClick={aspectMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_aspect_ratio)} · ${pref.aspectRatio}") }; DropdownMenu(expanded=aspectMenu,onDismissRequest={aspectMenu=false}) { listOf("9:16","16:9","1:1","4:3","4:5","5:4","3:4","2:3","3:2").forEach { v->DropdownMenuItem(text={Text(v)},onClick={aspectMenu=false;scope.launch{prefs.aspectRatio(v)}}) } } }
                 Text(stringResource(com.lumicat.app.R.string.drag_preview_hint),fontSize=11.sp,color=Color.Gray)
                 OutlinedButton(onClick={showHelp=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.HelpOutline,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.how_to_shoot)) }
-                OutlinedButton(onClick={showAbout=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.Info,null); Spacer(Modifier.width(8.dp)); Text("${stringResource(com.lumicat.app.R.string.about)} · ${com.lumicat.app.BuildConfig.VERSION_NAME}") }
+                OutlinedButton(onClick={showAbout=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.Info,null); Spacer(Modifier.width(8.dp)); Text("${stringResource(com.lumicat.app.R.string.about)} · ${activity.appVersionName()}") }
                 
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { Button(onClick={activity.rateApp()},Modifier.weight(1f)) { Text(stringResource(com.lumicat.app.R.string.rate_app)) }; OutlinedButton(onClick={activity.email()},Modifier.weight(1f)) { Text(stringResource(com.lumicat.app.R.string.contact)) } }
                 TextButton(onClick={showSettings=false},Modifier.align(Alignment.End)) { Text(stringResource(com.lumicat.app.R.string.close)) }
@@ -331,7 +331,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             text={
                 Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.fillMaxWidth()) {
                     Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon),contentDescription=stringResource(com.lumicat.app.R.string.app_name),modifier=Modifier.size(92.dp))
-                    Text(stringResource(com.lumicat.app.R.string.about_version,com.lumicat.app.BuildConfig.VERSION_NAME,com.lumicat.app.BuildConfig.VERSION_CODE),fontWeight=FontWeight.SemiBold)
+                    Text(stringResource(com.lumicat.app.R.string.about_version,activity.appVersionName(),activity.appBuildNumber()),fontWeight=FontWeight.SemiBold)
                     Text(stringResource(com.lumicat.app.R.string.about_rights),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                     TextButton(onClick={activity.email()}) { Text("pointtech91@gmail.com") }
                 }
