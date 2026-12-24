@@ -126,8 +126,8 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         val p=previewRef
         if (cameraGranted && p!=null) engine.bind(p,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg }
     }
-    LaunchedEffect(recording) {
-        if(recording) { seconds=0; while(recording && seconds < pref.maxRecordSeconds) { delay(1000); seconds++ }; if(recording) { engine.stopVideo(); recording=false } }
+    LaunchedEffect(recording, pref.maxRecordSeconds) {
+        if(recording && pref.maxRecordSeconds > 0) { seconds=0; while(recording && seconds < pref.maxRecordSeconds) { delay(1000); seconds++ }; if(recording && seconds >= pref.maxRecordSeconds) { engine.stopVideo(); recording=false } }
     }
     DisposableEffect(Unit) { onDispose { engine.stopVideo(); activity.restoreBrightness() } }
 
@@ -215,6 +215,8 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 var timerDurationMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={timerDurationMenu=true},Modifier.fillMaxWidth(),enabled=pref.timerMode!="off") { Text("${stringResource(com.lumicat.app.R.string.timer_duration)} · ${pref.timerSeconds}s") }; DropdownMenu(expanded=timerDurationMenu,onDismissRequest={timerDurationMenu=false}) { (3..10).forEach { n -> DropdownMenuItem(text={Text("${n}s")},onClick={timerDurationMenu=false;scope.launch{prefs.timerSeconds(n)}}) } } }
                 Text(stringResource(com.lumicat.app.R.string.timer_hint),fontSize=11.sp,color=Color.Gray)
+                var durationMenu by remember { mutableStateOf(false) }
+                Box { OutlinedButton(onClick={durationMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${if(pref.maxRecordSeconds==0) stringResource(com.lumicat.app.R.string.timer_off) else "${pref.maxRecordSeconds}s"}") }; DropdownMenu(expanded=durationMenu,onDismissRequest={durationMenu=false}) { listOf(0,15,30,60,90,120,180,300).forEach { sec -> DropdownMenuItem(text={Text(if(sec==0) context.getString(com.lumicat.app.R.string.timer_off) else "${sec}s")},onClick={durationMenu=false;scope.launch{prefs.maxSeconds(sec)}}) } } }
                 Text(stringResource(com.lumicat.app.R.string.capture_method),fontWeight=FontWeight.SemiBold)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick={scope.launch{prefs.captureMode("button")}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(pref.captureMode=="button") Color(0xFFE9D9FF) else Color.Transparent)) { Text(stringResource(com.lumicat.app.R.string.capture_buttons)) }
@@ -229,8 +231,6 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Box { OutlinedButton(onClick={qMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_quality)} · ${pref.quality}p") }; DropdownMenu(expanded=qMenu,onDismissRequest={qMenu=false}) { listOf("720","1080","4K").forEach { DropdownMenuItem(text={Text(it)},onClick={qMenu=false;scope.launch{prefs.quality(it)}}) } } }
                 Box { OutlinedButton(onClick={aspectMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_aspect_ratio)} · ${pref.aspectRatio}") }; DropdownMenu(expanded=aspectMenu,onDismissRequest={aspectMenu=false}) { listOf("9:16","16:9","1:1","4:3","4:5","5:4","3:4","2:3","3:2").forEach { v->DropdownMenuItem(text={Text(v)},onClick={aspectMenu=false;scope.launch{prefs.aspectRatio(v)}}) } } }
                 Text(stringResource(com.lumicat.app.R.string.drag_preview_hint),fontSize=11.sp,color=Color.Gray)
-                var durationMenu by remember { mutableStateOf(false) }
-                Box { OutlinedButton(onClick={durationMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.auto_stop)} · ${if(pref.maxRecordSeconds==0) stringResource(com.lumicat.app.R.string.timer_off) else "${pref.maxRecordSeconds}s"}") }; DropdownMenu(expanded=durationMenu,onDismissRequest={durationMenu=false}) { listOf(0,15,30,60,90,120,180,300).forEach { sec -> DropdownMenuItem(text={Text(if(sec==0) context.getString(com.lumicat.app.R.string.timer_off) else "${sec}s")},onClick={durationMenu=false;scope.launch{prefs.maxSeconds(sec)}}) } } }
                 OutlinedButton(onClick={showHelp=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.HelpOutline,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.how_to_shoot)) }
                 OutlinedButton(onClick={showAbout=true;showSettings=false},Modifier.fillMaxWidth()) { Icon(Icons.Default.Info,null); Spacer(Modifier.width(8.dp)); Text("${stringResource(com.lumicat.app.R.string.about)} · 1.1.0") }
                 
