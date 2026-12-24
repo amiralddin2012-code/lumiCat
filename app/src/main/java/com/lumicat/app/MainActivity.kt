@@ -43,14 +43,14 @@ class MainActivity : AppCompatActivity() {
         // follow the device language when supported; otherwise use English.
         val saved = runBlocking { prefs.flow.first() }
         setLauncherIcon(saved.iconTone)
-        val supported = setOf("ar", "en", "es", "fr", "de", "zh")
-        val deviceLanguage = Locale.getDefault().language.lowercase(Locale.ROOT)
-        val initialLanguage = if (deviceLanguage in supported) deviceLanguage else "en"
-        val selectedLanguage = if (saved.language == "system") initialLanguage else
-            saved.language.substringBefore('-').lowercase(Locale.ROOT).let { if (it in supported) it else "en" }
-        AppCompatDelegate.setApplicationLocales(
-            LocaleListCompat.forLanguageTags(if (selectedLanguage == "zh") "zh-CN" else selectedLanguage)
-        )
+        // Keep the app linked to the device locale when System is selected.
+        // Android falls back to the default (English) resources for unsupported locales.
+        val selectedLanguage = if (saved.language == "system") "" else {
+            saved.language.substringBefore('-').lowercase(Locale.ROOT).let {
+                if (it in setOf("ar", "en", "es", "fr", "de", "zh")) if (it == "zh") "zh-CN" else it else "en"
+            }
+        }
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(selectedLanguage))
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
