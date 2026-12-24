@@ -7,4 +7,8 @@
 <string name="appearance">Apparence</string><string name="theme_light">Clair</string><string name="theme_dark">Sombre</string><string name="theme_system">Système</string><string name="app_icon_shape">Style de l’icône</string><string name="video_aspect_ratio">Format vidéo et aperçu</string><string name="drag_preview_hint">Faites glisser l’aperçu caméra pour le déplacer</string><string name="professional_color_wheel">Roue chromatique professionnelle</string><string name="output_folder">Dossier de sortie</string><string name="donation_thanks">Merci de soutenir le développement de lumiCat</string><string name="camera_starting">La caméra va démarrer dans un instant…</string><string name="buy_coffee">☕ Offrez-moi un café</string>
 <string name="timer_settings">Compte à rebours</string><string name="timer_mode">Appliquer à</string><string name="timer_off">Désactivé</string><string name="timer_photo">Photos uniquement</string><string name="timer_video">Vidéos uniquement</string><string name="timer_both">Photos et vidéos</string><string name="timer_duration">Durée du compte à rebours</string><string name="timer_hint">Le compte à rebours fonctionne avec les boutons et les gestes.</string>
 <string name="made_with_love">Créé avec amour par pointtech©</string><string name="tone_neon">Néon</string><string name="tone_pink">Rose</string><string name="tone_blue">Bleu</string><string name="tone_purple">Violet</string><string name="tone_green">Vert</string>
+<string name="photo_capturing">Capture de la photo…</string>
+<string name="video_starting">Démarrage de l’enregistrement…</string>
+<string name="video_stopping">Arrêt de l’enregistrement…</string>
+<string name="recording_elapsed">REC · %1$d s</string>
 </resources>
