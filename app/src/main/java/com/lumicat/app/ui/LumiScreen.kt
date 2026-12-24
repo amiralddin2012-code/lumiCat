@@ -211,22 +211,24 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                         released=!change.pressed
                     }
                     val endPoint=startPoint+total
-                    val bottomBandStart=h-190.dp.toPx()
-                    val bottomBandEnd=h-8.dp.toPx()
-                    val bottomStart=startPoint.y in bottomBandStart..bottomBandEnd
-                    val bottomEnd=endPoint.y in (h-190.dp.toPx())..(h-8.dp.toPx())
-                    val centerX=startPoint.x in (w*.20f)..(w*.80f)
-                    val upperMiddle=startPoint.x in (w*.55f)..(w*.82f) &&
-                        startPoint.y in (h*.16f)..(h*.62f)
-                    val horizontalLeft=total.x < -65f &&
-                        kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.25f
+                    // Gesture zones are deliberately separated: capture near the lower
+                    // screen, video controls in the upper-right middle, and settings at top-center.
+                    val captureBand = startPoint.y >= h*.62f &&
+                        startPoint.y <= h*.96f &&
+                        startPoint.x in (w*.12f)..(w*.88f)
+                    val centerX=startPoint.x in (w*.18f)..(w*.82f)
+                    val upperMiddle=startPoint.x in (w*.68f)..(w*.90f) &&
+                        startPoint.y in (h*.18f)..(h*.62f)
+                    val horizontal = kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.20f
+                    val horizontalLeft=total.x < -55f && horizontal
+                    val horizontalRight=total.x > 55f && horizontal
                     val opensVideoPanel=upperMiddle && horizontalLeft &&
-                        endPoint.x>=w*.22f && endPoint.y in (h*.10f)..(h*.72f)
-                    val opensColorPanel=bottomStart && centerX &&
-                        total.y < -60f && kotlin.math.abs(total.y)>kotlin.math.abs(total.x)*1.15f
+                        endPoint.x>=w*.20f && endPoint.y in (h*.12f)..(h*.72f)
+                    val opensColorPanel=startPoint.y>=h*.72f && centerX &&
+                        total.y < -55f && kotlin.math.abs(total.y)>kotlin.math.abs(total.x)*1.20f
                     val opensSettingsPanel=startPoint.y<=h*.18f &&
-                        startPoint.x in (w*.20f)..(w*.80f) &&
-                        total.y>60f && kotlin.math.abs(total.y)>kotlin.math.abs(total.x)*1.15f
+                        startPoint.x in (w*.18f)..(w*.82f) &&
+                        total.y>55f && kotlin.math.abs(total.y)>kotlin.math.abs(total.x)*1.20f
                     if(onPreview && !(opensVideoPanel && pref.captureMode=="swipe")) {
                         when {
                             !moved -> previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } }
@@ -242,16 +244,14 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                             opensVideoPanel -> showVideoSettings=true
                             opensColorPanel -> showColors=true
                             opensSettingsPanel -> showSettings=true
-                            recording && bottomStart && bottomEnd -> {
+                            recording && captureBand && (horizontalLeft || horizontalRight) -> {
                                 engine.stopVideo()
                                 recording=false
                                 captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)
                             }
-                            !recording && bottomStart && bottomEnd && centerX &&
-                                total.x < -65f && kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.15f ->
+                            !recording && captureBand && centerX && horizontalLeft ->
                                 captureWithOptionalTimer(false)
-                            !recording && bottomStart && bottomEnd && centerX &&
-                                total.x > 65f && kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.15f ->
+                            !recording && captureBand && centerX && horizontalRight ->
                                 captureWithOptionalTimer(true)
                         }
                     }
