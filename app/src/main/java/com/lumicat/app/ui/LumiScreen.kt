@@ -70,6 +70,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     var recording by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
     var countdown by remember { mutableIntStateOf(0) }
+    var captureStatus by remember { mutableStateOf<String?>(null) }
     var captureInProgress by remember { mutableStateOf(false) }
     var showDonation by remember { mutableStateOf(true) }
     var showOutputButton by remember { mutableStateOf(false) }
@@ -91,12 +92,26 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                     countdown=0
                 }
                 if (video) {
+                    captureStatus = context.getString(com.lumicat.app.R.string.video_starting)
                     engine.startVideo(audioEnabled=microphoneGranted) { ok,msg ->
-                        if (ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) recording=true
-                        if (ok && msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) { showOutputButton=true; outputKind="video" }
-                        if (msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) Toast.makeText(context,msg,Toast.LENGTH_SHORT).show()
+                        if (ok && msg==context.getString(com.lumicat.app.R.string.recording_status)) {
+                            recording=true
+                            captureStatus=context.getString(com.lumicat.app.R.string.recording_status)
+                        }
+                        if (msg!=null && msg!=context.getString(com.lumicat.app.R.string.recording_status)) {
+                            if(ok) { showOutputButton=true; outputKind="video" }
+                            captureStatus=msg
+                            Toast.makeText(context,msg,Toast.LENGTH_SHORT).show()
+                        }
                     }
-                } else engine.takePhoto { ok,msg -> if(ok) { showOutputButton=true; outputKind="image" }; Toast.makeText(context,msg ?: context.getString(com.lumicat.app.R.string.photo_saved),Toast.LENGTH_SHORT).show() }
+                } else {
+                    captureStatus=context.getString(com.lumicat.app.R.string.photo_capturing)
+                    engine.takePhoto { ok,msg ->
+                        if(ok) { showOutputButton=true; outputKind="image" }
+                        captureStatus=msg ?: context.getString(com.lumicat.app.R.string.photo_saved)
+                        Toast.makeText(context,captureStatus,Toast.LENGTH_SHORT).show()
+                    }
+                }
             } finally {
                 countdown=0
                 captureInProgress=false
@@ -149,7 +164,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         })
         // Camera preview: computed to occupy 7% of available screen area, 9:16 portrait.
-        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).offset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures { change, drag -> previewOffset=Offset(previewOffset.x+drag.x,previewOffset.y+drag.y); change.consume() } }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).offset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures(onDrag = { change, dragAmount -> previewOffset=Offset(previewOffset.x+dragAmount.x,previewOffset.y+dragAmount.y); change.consume() }) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
             AndroidView(factory={ ctx -> PreviewView(ctx).apply { layoutParams=ViewGroup.LayoutParams(-1,-1); scaleType=PreviewView.ScaleType.FILL_CENTER; implementationMode=PreviewView.ImplementationMode.COMPATIBLE; previewRef=Preview.Builder().build().also { it.setSurfaceProvider(surfaceProvider) } } }, modifier=Modifier.fillMaxSize(), update={ view ->
                 if(previewRef==null) previewRef=Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
                 view.scaleX=if(pref.mirror && engine.isFront()) -1f else 1f
@@ -160,12 +175,39 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         }
         // The shutter is visible only in button mode; swipe mode uses horizontal gestures instead.
         if(pref.captureMode=="button") {
-            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(62.dp).clip(CircleShape).background(Color.White.copy(.92f)).border(2.dp,Color(0xFF9B55E8),CircleShape).pointerInput(recording) {
-                detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false}else captureWithOptionalTimer(false) },onLongPress={ if(!recording) captureWithOptionalTimer(true) })
-            },Alignment.Center) { Canvas(Modifier.size(46.dp)) { val p=Path().apply { moveTo(size.width*.12f,size.height*.34f); lineTo(size.width*.06f,size.height*.04f); lineTo(size.width*.38f,size.height*.22f); quadraticTo(size.width*.5f,size.height*.18f,size.width*.62f,size.height*.22f); lineTo(size.width*.94f,size.height*.04f); lineTo(size.width*.88f,size.height*.34f); cubicTo(size.width*.98f,size.height*.52f,size.width*.84f,size.height*.94f,size.width*.5f,size.height*.94f); cubicTo(size.width*.16f,size.height*.94f,size.width*.02f,size.height*.52f,size.width*.12f,size.height*.34f); close() }; drawPath(p,Color(0xFF352047)); drawCircle(Color.White,size.width*.045f,Offset(size.width*.36f,size.height*.49f)); drawCircle(Color.White,size.width*.045f,Offset(size.width*.64f,size.height*.49f)); drawCircle(Color(0xFFFF72C6),size.width*.045f,Offset(size.width*.5f,size.height*.64f)) }; if(recording) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(12.dp).background(Color.Red,CircleShape).border(1.dp,Color.White,CircleShape)) }
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(76.dp).pointerInput(recording) {
+                detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false;captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)}else captureWithOptionalTimer(false) },onLongPress={ if(!recording) captureWithOptionalTimer(true) })
+            },Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val w=size.width; val h=size.height
+                    val cat=Path().apply {
+                        moveTo(w*.12f,h*.38f); lineTo(w*.08f,h*.06f); quadraticTo(w*.07f,h*.01f,w*.13f,h*.04f)
+                        lineTo(w*.38f,h*.22f); quadraticTo(w*.5f,h*.18f,w*.62f,h*.22f)
+                        lineTo(w*.87f,h*.04f); quadraticTo(w*.93f,h*.01f,w*.92f,h*.06f)
+                        lineTo(w*.88f,h*.38f); cubicTo(w*.99f,h*.52f,w*.91f,h*.91f,w*.5f,h*.96f)
+                        cubicTo(w*.09f,h*.91f,w*.01f,h*.52f,w*.12f,h*.38f); close()
+                    }
+                    drawPath(cat,Color.White.copy(.96f))
+                    drawPath(cat,Color(0xFF9B55E8),style=androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                    drawCircle(Color(0xFF352047),w*.045f,Offset(w*.36f,h*.51f))
+                    drawCircle(Color(0xFF352047),w*.045f,Offset(w*.64f,h*.51f))
+                    val nose=Path().apply { moveTo(w*.46f,h*.62f); quadraticTo(w*.5f,h*.59f,w*.54f,h*.62f); lineTo(w*.5f,h*.67f); close() }
+                    drawPath(nose,Color(0xFFFF72C6))
+                    drawLine(Color(0xFF352047),Offset(w*.5f,h*.67f),Offset(w*.5f,h*.72f),2.dp.toPx())
+                    drawLine(Color(0xFF352047),Offset(w*.5f,h*.72f),Offset(w*.43f,h*.75f),2.dp.toPx())
+                    drawLine(Color(0xFF352047),Offset(w*.5f,h*.72f),Offset(w*.57f,h*.75f),2.dp.toPx())
+                }
+                if(recording) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(12.dp).background(Color.Red,CircleShape).border(1.dp,Color.White,CircleShape))
+            }
         }
         if(countdown>0) Text(countdown.toString(),Modifier.align(Alignment.Center).background(Color.Black.copy(.55f),CircleShape).padding(24.dp),color=Color.White,fontSize=48.sp,fontWeight=FontWeight.Bold)
-        if(recording) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=88.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(Color.Red,CircleShape)); Spacer(Modifier.width(5.dp)); Text("REC ${seconds}s",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.background(Color.Black.copy(.55f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp, vertical=3.dp)) }
+        if(captureStatus!=null) {
+            LaunchedEffect(captureStatus, recording) {
+                if(!recording) { delay(2200); if(captureStatus!=context.getString(com.lumicat.app.R.string.recording_status)) captureStatus=null }
+            }
+            Text(captureStatus!!,Modifier.align(Alignment.TopCenter).padding(top=58.dp).background(Color.Black.copy(.78f),RoundedCornerShape(14.dp)).border(1.dp,Color.White.copy(.25f),RoundedCornerShape(14.dp)).padding(horizontal=16.dp,vertical=10.dp),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+        }
+        if(recording) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=88.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(Color.Red,CircleShape)); Spacer(Modifier.width(5.dp)); Text(stringResource(com.lumicat.app.R.string.recording_elapsed,seconds),color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.background(Color.Black.copy(.55f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp, vertical=3.dp)) }
         if(cameraError!=null) Text(cameraError!!,Modifier.align(Alignment.TopCenter).padding(12.dp).background(Color.Black.copy(.55f),RoundedCornerShape(10.dp)).padding(8.dp),color=Color.White,fontSize=12.sp)
         Column(Modifier.align(Alignment.TopEnd).padding(top=10.dp,end=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
             IconButton(onClick={showSettings=true},modifier=Modifier.background(Color.Black.copy(.12f),CircleShape)) { Icon(Icons.Default.Tune,null,tint=Color.DarkGray) }
