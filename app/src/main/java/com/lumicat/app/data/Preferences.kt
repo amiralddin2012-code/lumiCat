@@ -38,7 +38,7 @@ class Preferences(private val context:Context) {
     suspend fun mirror(v:Boolean)=context.dataStore.edit { it[K.mirror]=v }
     suspend fun grid(v:Boolean)=context.dataStore.edit { it[K.grid]=v }
     suspend fun quality(v:String)=context.dataStore.edit { it[K.quality]=v }
-    suspend fun maxSeconds(v:Int)=context.dataStore.edit { it[K.max]=v.coerceIn(10,300) }
+    suspend fun maxSeconds(v:Int)=context.dataStore.edit { it[K.max]=if(v==0) 0 else v.coerceIn(10,300) }
     suspend fun captureMode(v:String)=context.dataStore.edit { it[K.captureMode]=if(v=="swipe") "swipe" else "button" }
     suspend fun timerMode(v:String)=context.dataStore.edit { it[K.timerMode]=if(v in listOf("off","photo","video","both")) v else "off" }
     suspend fun timerSeconds(v:Int)=context.dataStore.edit { it[K.timerSeconds]=v.coerceIn(3,10) }
