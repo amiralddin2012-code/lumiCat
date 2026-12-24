@@ -187,7 +187,9 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         if(countdown>0) Text(countdown.toString(),Modifier.align(Alignment.Center).background(Color.Black.copy(.55f),CircleShape).padding(24.dp),color=Color.White,fontSize=48.sp,fontWeight=FontWeight.Bold)
         if(captureStatus!=null) {
             LaunchedEffect(captureStatus, recording) {
-                { val shown=captureStatus; delay(2200); if(captureStatus==shown) captureStatus=null }
+                val shown=captureStatus
+                delay(2200)
+                if(captureStatus==shown) captureStatus=null
             }
             Text(captureStatus!!,Modifier.align(Alignment.TopCenter).padding(top=58.dp).background(Color.Black.copy(.78f),RoundedCornerShape(14.dp)).border(1.dp,Color.White.copy(.25f),RoundedCornerShape(14.dp)).padding(horizontal=16.dp,vertical=10.dp),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
         }
