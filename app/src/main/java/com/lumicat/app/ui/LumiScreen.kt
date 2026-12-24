@@ -221,9 +221,11 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                     OutlinedButton(onClick={scope.launch{prefs.captureMode("swipe")}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(pref.captureMode=="swipe") Color(0xFFE9D9FF) else Color.Transparent)) { Text(stringResource(com.lumicat.app.R.string.capture_swipe)) }
                 }
                 Text(stringResource(com.lumicat.app.R.string.capture_mode_help),fontSize=11.sp,color=Color.Gray)
-                Text(stringResource(com.lumicat.app.R.string.camera_settings),fontWeight=FontWeight.SemiBold)\n                Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.mirror_camera),Modifier.weight(1f)); Switch(pref.mirror,{ scope.launch { prefs.mirror(it) } }) }
+                Text(stringResource(com.lumicat.app.R.string.camera_settings),fontWeight=FontWeight.SemiBold)
+                Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.mirror_camera),Modifier.weight(1f)); Switch(pref.mirror,{ scope.launch { prefs.mirror(it) } }) }
                 Row(verticalAlignment=Alignment.CenterVertically) { Text(stringResource(com.lumicat.app.R.string.grid),Modifier.weight(1f)); Switch(pref.grid,{ scope.launch { prefs.grid(it) } }) }
-                Text(stringResource(com.lumicat.app.R.string.video_settings),fontWeight=FontWeight.SemiBold)\n                var qMenu by remember { mutableStateOf(false) }
+                Text(stringResource(com.lumicat.app.R.string.video_settings),fontWeight=FontWeight.SemiBold)
+                var qMenu by remember { mutableStateOf(false) }
                 Box { OutlinedButton(onClick={qMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_quality)} · ${pref.quality}p") }; DropdownMenu(expanded=qMenu,onDismissRequest={qMenu=false}) { listOf("720","1080","4K").forEach { DropdownMenuItem(text={Text(it)},onClick={qMenu=false;scope.launch{prefs.quality(it)}}) } } }
                 Box { OutlinedButton(onClick={aspectMenu=true},Modifier.fillMaxWidth()) { Text("${stringResource(com.lumicat.app.R.string.video_aspect_ratio)} · ${pref.aspectRatio}") }; DropdownMenu(expanded=aspectMenu,onDismissRequest={aspectMenu=false}) { listOf("9:16","16:9","1:1","4:3","4:5","5:4","3:4","2:3","3:2").forEach { v->DropdownMenuItem(text={Text(v)},onClick={aspectMenu=false;scope.launch{prefs.aspectRatio(v)}}) } } }
                 Text(stringResource(com.lumicat.app.R.string.drag_preview_hint),fontSize=11.sp,color=Color.Gray)
@@ -247,7 +249,8 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                 Text(stringResource(com.lumicat.app.R.string.hue),fontSize=12.sp); Slider(value=hue,onValueChange={hue=it;light=Color.hsv(hue,saturation,brightness)},valueRange=0f..360f)
                 Text(stringResource(com.lumicat.app.R.string.saturation),fontSize=12.sp); Slider(value=saturation,onValueChange={saturation=it;light=Color.hsv(hue,saturation,brightness)},valueRange=0f..1f)
                 Text(stringResource(com.lumicat.app.R.string.brightness),fontSize=12.sp); Slider(value=brightness,onValueChange={brightness=it;light=Color.hsv(hue,saturation,brightness).copy(alpha=1f);setBrightness(it)},valueRange=.1f..1f)
-                Button(onClick={activity.donate()},Modifier.fillMaxWidth()) { Icon(Icons.Default.Favorite,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.buy_coffee)) }\n                Text(stringResource(com.lumicat.app.R.string.swipe_down_close),fontSize=11.sp,color=Color.Gray,modifier=Modifier.align(Alignment.CenterHorizontally))
+                Button(onClick={activity.donate()},Modifier.fillMaxWidth()) { Icon(Icons.Default.Favorite,null); Spacer(Modifier.width(8.dp)); Text(stringResource(com.lumicat.app.R.string.buy_coffee)) }
+                Text(stringResource(com.lumicat.app.R.string.swipe_down_close),fontSize=11.sp,color=Color.Gray,modifier=Modifier.align(Alignment.CenterHorizontally))
             }
         }
         if(showOutputButton) Button(onClick={showOutputButton=false;activity.openOutput(outputKind)},modifier=Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end=14.dp,bottom=94.dp)) { Icon(Icons.Default.FolderOpen,null); Spacer(Modifier.width(6.dp)); Text(stringResource(com.lumicat.app.R.string.output_folder)) }
