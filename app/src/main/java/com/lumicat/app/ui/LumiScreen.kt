@@ -6,7 +6,10 @@ import androidx.camera.core.Preview
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.awaitPointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -139,45 +142,72 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         val ratio=when(pref.aspectRatio){"16:9"->16f/9f;"1:1"->1f;"4:5"->4f/5f;"5:4"->5f/4f;"3:4"->3f/4f;"2:3"->2f/3f;"3:2"->3f/2f;"4:3"->4f/3f;else->9f/16f}
         val previewW=sqrt(.07f * sw.value * sh.value * ratio).dp
         val previewH=previewW/ratio
-        // The light fill and gesture detector share the same surface.
-        Box(Modifier.fillMaxSize().background(light).pointerInput(showColors,showSettings,showVideoSettings,recording,pref.captureMode) {
+        // One parent-level pointer handler owns swipe actions and floating-preview dragging.
+        // Initial pass observes touches before nested preview/click modifiers can consume them.
+        Box(Modifier.fillMaxSize().background(light).pointerInput(showColors,showSettings,showVideoSettings,recording,pref.captureMode,previewOffset) {
             if (!showColors && !showSettings && !showVideoSettings) {
-                var startPoint=Offset.Zero
-                var total=Offset.Zero
-                detectDragGestures(
-                    onDragStart={ startPoint=it; total=Offset.Zero },
-                    onDragEnd={
-                        val endPoint=startPoint+total
-                        val bottomTop=size.height-150.dp.toPx()
-                        val bottomBottom=size.height-30.dp.toPx()
-                        val bottomTarget=endPoint.y in bottomTop..bottomBottom
+                awaitEachGesture {
+                    val down=awaitFirstDown(requireUnconsumed=false, pass=PointerEventPass.Initial)
+                    val startPoint=down.position
+                    var lastPoint=startPoint
+                    var total=Offset.Zero
+                    var moved=false
+                    var released=false
+                    while(!released) {
+                        val event=awaitPointerEvent(PointerEventPass.Initial)
+                        val change=event.changes.firstOrNull { it.id==down.id } ?: break
+                        val delta=change.position-lastPoint
+                        if(delta!=Offset.Zero) {
+                            total+=delta
+                            lastPoint=change.position
+                            if(kotlin.math.abs(total.x)+kotlin.math.abs(total.y)>12f) moved=true
+                            if(moved) change.consume()
+                        }
+                        released=!change.pressed
+                    }
+                    val endPoint=startPoint+total
+                    val previewLeft=(size.width-previewW.toPx())/2f+previewOffset.x
+                    val previewTop=58.dp.toPx()+previewOffset.y
+                    val onPreview=startPoint.x in previewLeft..(previewLeft+previewW.toPx()) &&
+                        startPoint.y in previewTop..(previewTop+previewH.toPx())
+                    if(onPreview) {
+                        if(moved) {
+                            val maxX=(size.width-previewW.toPx())/2f
+                            val minY=(-58).dp.toPx()
+                            val maxY=(size.height-previewH.toPx()-58.dp.toPx())
+                            previewOffset=Offset(
+                                (previewOffset.x+total.x).coerceIn(-maxX,maxX),
+                                (previewOffset.y+total.y).coerceIn(minY,maxY)
+                            )
+                        } else {
+                            previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } }
+                        }
+                    } else if(moved && pref.captureMode=="swipe") {
+                        val bottomTarget=endPoint.y in (size.height-155.dp.toPx())..(size.height-28.dp.toPx())
                         val startsCenter=startPoint.x in (size.width*.25f)..(size.width*.75f) &&
-                            startPoint.y in (size.height*.25f)..(size.height*.76f)
-                        val moved=kotlin.math.abs(total.x)+kotlin.math.abs(total.y)>55f
-                        val startRight=startPoint.x>=size.width*.72f &&
-                            startPoint.y in (size.height*.28f)..(size.height*.76f)
+                            startPoint.y in (size.height*.22f)..(size.height*.78f)
+                        val startsRight=startPoint.x>=size.width*.68f &&
+                            startPoint.y in (size.height*.22f)..(size.height*.78f)
                         when {
-                            pref.captureMode=="swipe" && moved && recording && startRight &&
-                                bottomTarget && endPoint.x in (size.width*.34f)..(size.width*.66f) -> {
+                            recording && startsRight && bottomTarget &&
+                                endPoint.x in (size.width*.30f)..(size.width*.70f) -> {
                                 engine.stopVideo()
                                 recording=false
                                 captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)
                             }
-                            pref.captureMode=="swipe" && moved && startsCenter && bottomTarget &&
-                                endPoint.x>=size.width*.70f && !recording -> captureWithOptionalTimer(false)
-                            pref.captureMode=="swipe" && moved && startsCenter && bottomTarget &&
-                                endPoint.x<=size.width*.30f && !recording -> captureWithOptionalTimer(true)
-                            pref.captureMode=="swipe" && moved && startRight &&
-                                total.x < -45f && total.y < -35f &&
-                                endPoint.x<=size.width*.70f &&
-                                endPoint.y>= (58.dp.toPx()+previewH.toPx()+8.dp.toPx()) &&
-                                endPoint.y<=size.height*.46f -> showVideoSettings=true
+                            !recording && startsCenter && bottomTarget && endPoint.x>=size.width*.68f ->
+                                captureWithOptionalTimer(false)
+                            !recording && startsCenter && bottomTarget && endPoint.x<=size.width*.32f ->
+                                captureWithOptionalTimer(true)
+                            startsRight && total.x < -65f &&
+                                endPoint.x in (size.width*.20f)..(size.width*.72f) &&
+                                endPoint.y >= previewTop+previewH.toPx()+8.dp.toPx() &&
+                                endPoint.y <= size.height*.48f -> showVideoSettings=true
                             startPoint.y>size.height*.72f && total.y < -60f -> showColors=true
                             startPoint.y<size.height*.22f && total.y>60f -> showSettings=true
                         }
-                    },
-                    onDrag={ change,amount -> total += amount; change.consume() }
-                )
+                    }
+                }
             }
         })
         // Camera preview: computed to occupy 7% of available screen area, 9:16 portrait.
@@ -188,18 +218,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             })
             if(pref.grid) Canvas(Modifier.fillMaxSize()) { val c=Color.White.copy(.6f); drawLine(c,Offset(size.width/3,0f),Offset(size.width/3,size.height),1.dp.toPx()); drawLine(c,Offset(size.width*2/3,0f),Offset(size.width*2/3,size.height),1.dp.toPx()); drawLine(c,Offset(0f,size.height/3),Offset(size.width,size.height/3),1.dp.toPx()); drawLine(c,Offset(0f,size.height*2/3),Offset(size.width,size.height*2/3),1.dp.toPx()) }
             if(!cameraReady) Box(Modifier.fillMaxSize().background(Color.Black.copy(.35f)),Alignment.Center) { if(cameraGranted) CircularProgressIndicator(color=Color.White,strokeWidth=2.dp,modifier=Modifier.size(24.dp)) else Icon(Icons.Default.NoPhotography,null,tint=Color.White) }
-            Box(Modifier.fillMaxSize().pointerInput(Unit) {
-                detectDragGestures(onDrag={ change,dragAmount ->
-                    val maxX=(sw-previewW).toPx()/2f
-                    val minY=(-58).dp.toPx()
-                    val maxY=(sh-previewH-58.dp).toPx()
-                    previewOffset=Offset(
-                        (previewOffset.x+dragAmount.x).coerceIn(-maxX,maxX),
-                        (previewOffset.y+dragAmount.y).coerceIn(minY,maxY)
-                    )
-                    change.consume()
-                })
-            }.clickable { previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } } })
+            Box(Modifier.fillMaxSize().clickable { previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } } })
         }
         // The shutter is visible only in button mode; swipe mode uses horizontal gestures instead.
         if(pref.captureMode=="button") {
