@@ -213,10 +213,12 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                     val endPoint=startPoint+total
                     // Gesture zones are deliberately separated: capture near the lower
                     // screen, video controls in the upper-right middle, and settings at top-center.
-                    val captureBand = startPoint.y >= h*.62f &&
-                        startPoint.y <= h*.96f &&
-                        startPoint.x in (w*.12f)..(w*.88f)
-                    val centerX=startPoint.x in (w*.18f)..(w*.82f)
+                    // Broad swipe capture area: from mid-screen down to just above
+                    // the Android navigation/gesture area. Keep a small side margin.
+                    val captureBand = startPoint.y >= h*.34f &&
+                        startPoint.y <= h*.92f &&
+                        startPoint.x in (w*.04f)..(w*.96f)
+                    val centerX=startPoint.x in (w*.04f)..(w*.96f)
                     val upperMiddle=startPoint.x in (w*.68f)..(w*.90f) &&
                         startPoint.y in (h*.18f)..(h*.62f)
                     val horizontal = kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.20f
@@ -229,7 +231,11 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                     val opensSettingsPanel=startPoint.y<=h*.18f &&
                         startPoint.x in (w*.18f)..(w*.82f) &&
                         total.y>55f && kotlin.math.abs(total.y)>kotlin.math.abs(total.x)*1.20f
-                    if(onPreview && !(opensVideoPanel && pref.captureMode=="swipe")) {
+                    val captureSwipe = moved && pref.captureMode=="swipe" &&
+                        captureBand && centerX && (horizontalLeft || horizontalRight)
+                    // Capture swipes take priority over floating-preview dragging.
+                    // Vertical/short gestures on the preview still move or tap the preview.
+                    if(onPreview && !(opensVideoPanel && pref.captureMode=="swipe") && !captureSwipe) {
                         when {
                             !moved -> previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } }
                             !previewDragged -> {
