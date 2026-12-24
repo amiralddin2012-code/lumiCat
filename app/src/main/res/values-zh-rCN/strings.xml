@@ -7,4 +7,8 @@
 <string name="appearance">外观</string><string name="theme_light">浅色</string><string name="theme_dark">深色</string><string name="theme_system">系统</string><string name="app_icon_shape">应用图标样式</string><string name="video_aspect_ratio">视频和预览宽高比</string><string name="drag_preview_hint">拖动相机预览可移动位置</string><string name="professional_color_wheel">专业色轮</string><string name="output_folder">输出文件夹</string><string name="donation_thanks">感谢支持 lumiCat 的开发</string><string name="camera_starting">相机即将启动…</string><string name="buy_coffee">☕ 请我喝杯咖啡</string>
 <string name="timer_settings">倒计时</string><string name="timer_mode">应用于</string><string name="timer_off">关闭</string><string name="timer_photo">仅照片</string><string name="timer_video">仅视频</string><string name="timer_both">照片和视频</string><string name="timer_duration">倒计时时长</string><string name="timer_hint">按钮模式和滑动手势模式均支持倒计时。</string>
 <string name="made_with_love">由 pointtech© 用心制作</string><string name="tone_neon">霓虹</string><string name="tone_pink">粉色</string><string name="tone_blue">蓝色</string><string name="tone_purple">紫色</string><string name="tone_green">绿色</string>
+<string name="photo_capturing">正在拍摄照片…</string>
+<string name="video_starting">正在开始录像…</string>
+<string name="video_stopping">正在停止录像…</string>
+<string name="recording_elapsed">录制 · %1$d 秒</string>
 </resources>
