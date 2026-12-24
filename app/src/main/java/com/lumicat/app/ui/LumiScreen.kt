@@ -84,6 +84,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
     var themeMenu by remember { mutableStateOf(false) }
     var iconMenu by remember { mutableStateOf(false) }
     val engine= remember { CameraEngine(context, owner) }
+    val latestPreviewOffset by rememberUpdatedState(previewOffset)
 
     fun captureWithOptionalTimer(video:Boolean) {
         if (captureInProgress || countdown > 0 || recording) return
@@ -144,7 +145,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         val previewH=previewW/ratio
         // One parent-level pointer handler owns swipe actions and floating-preview dragging.
         // Initial pass observes touches before nested preview/click modifiers can consume them.
-        Box(Modifier.fillMaxSize().background(light).pointerInput(showColors,showSettings,showVideoSettings,recording,pref.captureMode,previewOffset) {
+        Box(Modifier.fillMaxSize().background(light).pointerInput(showColors,showSettings,showVideoSettings,recording,pref.captureMode) {
             if (!showColors && !showSettings && !showVideoSettings) {
                 awaitEachGesture {
                     val down=awaitFirstDown(requireUnconsumed=false, pass=PointerEventPass.Initial)
@@ -153,6 +154,18 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                     var total=Offset.Zero
                     var moved=false
                     var released=false
+                    val w=size.width.toFloat()
+                    val h=size.height.toFloat()
+                    val startOffset=latestPreviewOffset
+                    val pw=previewW.toPx()
+                    val ph=previewH.toPx()
+                    val previewLeft=(w-pw)/2f+startOffset.x
+                    val previewTop=58.dp.toPx()+startOffset.y
+                    val onPreview=startPoint.x in previewLeft..(previewLeft+pw) &&
+                        startPoint.y in previewTop..(previewTop+ph)
+                    val edgePanelCandidate=pref.captureMode=="swipe" &&
+                        startPoint.x>=w*.78f && startPoint.y<=h*.70f
+                    var previewDragged=false
                     while(!released) {
                         val event=awaitPointerEvent(PointerEventPass.Initial)
                         val change=event.changes.firstOrNull { it.id==down.id } ?: break
@@ -162,49 +175,71 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                             lastPoint=change.position
                             if(kotlin.math.abs(total.x)+kotlin.math.abs(total.y)>12f) moved=true
                             if(moved) change.consume()
+                            if(onPreview && moved && !edgePanelCandidate) {
+                                val maxX=(w-pw)/2f
+                                val minY=(-58).dp.toPx()
+                                val maxY=(h-ph-58.dp.toPx()).coerceAtLeast(minY)
+                                previewOffset=Offset(
+                                    (latestPreviewOffset.x+delta.x).coerceIn(-maxX,maxX),
+                                    (latestPreviewOffset.y+delta.y).coerceIn(minY,maxY)
+                                )
+                                previewDragged=true
+                            } else if(onPreview && moved && edgePanelCandidate &&
+                                !(total.x < -35f && kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.25f)) {
+                                val maxX=(w-pw)/2f
+                                val minY=(-58).dp.toPx()
+                                val maxY=(h-ph-58.dp.toPx()).coerceAtLeast(minY)
+                                previewOffset=Offset(
+                                    (startOffset.x+total.x).coerceIn(-maxX,maxX),
+                                    (startOffset.y+total.y).coerceIn(minY,maxY)
+                                )
+                                previewDragged=true
+                            }
                         }
                         released=!change.pressed
                     }
                     val endPoint=startPoint+total
-                    val previewLeft=(size.width-previewW.toPx())/2f+previewOffset.x
-                    val previewTop=58.dp.toPx()+previewOffset.y
-                    val onPreview=startPoint.x in previewLeft..(previewLeft+previewW.toPx()) &&
-                        startPoint.y in previewTop..(previewTop+previewH.toPx())
+                    val bottomBandStart=h-220.dp.toPx()
+                    val bottomBandEnd=h-18.dp.toPx()
+                    val bottomStart=startPoint.y in bottomBandStart..bottomBandEnd
+                    val bottomEnd=endPoint.y in (h-220.dp.toPx())..(h-10.dp.toPx())
+                    val startsCenter=startPoint.x in (w*.22f)..(w*.78f) &&
+                        startPoint.y in (h*.12f)..(h*.88f)
+                    val startsRight=startPoint.x>=w*.68f &&
+                        startPoint.y in (h*.12f)..(h*.88f)
+                    val opensVideoPanel=total.x < -65f && endPoint.x<=w*.72f &&
+                        startPoint.x>=w*.74f && endPoint.y<=h*.70f
                     if(onPreview) {
-                        if(moved) {
-                            val maxX=(size.width-previewW.toPx())/2f
-                            val minY=(-58).dp.toPx()
-                            val maxY=(size.height-previewH.toPx()-58.dp.toPx())
-                            previewOffset=Offset(
-                                (previewOffset.x+total.x).coerceIn(-maxX,maxX),
-                                (previewOffset.y+total.y).coerceIn(minY,maxY)
-                            )
-                        } else {
-                            previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } }
+                        when {
+                            opensVideoPanel && edgePanelCandidate -> showVideoSettings=true
+                            !moved -> previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } }
+                            edgePanelCandidate && total.x < -65f && kotlin.math.abs(total.x)>kotlin.math.abs(total.y)*1.15f -> showVideoSettings=true
+                            edgePanelCandidate && !previewDragged -> {
+                                val maxX=(w-pw)/2f
+                                val minY=(-58).dp.toPx()
+                                val maxY=(h-ph-58.dp.toPx()).coerceAtLeast(minY)
+                                previewOffset=Offset((startOffset.x+total.x).coerceIn(-maxX,maxX),(startOffset.y+total.y).coerceIn(minY,maxY))
+                            }
                         }
                     } else if(moved && pref.captureMode=="swipe") {
-                        val bottomTarget=endPoint.y in (size.height-155.dp.toPx())..(size.height-28.dp.toPx())
-                        val startsCenter=startPoint.x in (size.width*.25f)..(size.width*.75f) &&
-                            startPoint.y in (size.height*.22f)..(size.height*.78f)
-                        val startsRight=startPoint.x>=size.width*.68f &&
-                            startPoint.y in (size.height*.22f)..(size.height*.78f)
                         when {
-                            recording && startsRight && bottomTarget &&
-                                endPoint.x in (size.width*.30f)..(size.width*.70f) -> {
+                            recording && startsRight && bottomEnd &&
+                                endPoint.x in (w*.25f)..(w*.75f) -> {
                                 engine.stopVideo()
                                 recording=false
                                 captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)
                             }
-                            !recording && startsCenter && bottomTarget && endPoint.x>=size.width*.68f ->
+                            !recording && bottomEnd &&
+                                ((startsCenter && endPoint.x>=w*.68f && endPoint.y>startPoint.y+18f) ||
+                                 (bottomStart && startPoint.x<w*.48f && total.x>65f)) ->
                                 captureWithOptionalTimer(false)
-                            !recording && startsCenter && bottomTarget && endPoint.x<=size.width*.32f ->
+                            !recording && bottomEnd &&
+                                ((startsCenter && endPoint.x<=w*.32f && endPoint.y>startPoint.y+18f) ||
+                                 (bottomStart && startPoint.x>w*.52f && total.x < -65f)) ->
                                 captureWithOptionalTimer(true)
-                            startsRight && total.x < -65f &&
-                                endPoint.x in (size.width*.20f)..(size.width*.72f) &&
-                                endPoint.y >= previewTop+previewH.toPx()+8.dp.toPx() &&
-                                endPoint.y <= size.height*.68f -> showVideoSettings=true
-                            startPoint.y>size.height*.72f && total.y < -60f -> showColors=true
-                            startPoint.y<size.height*.22f && total.y>60f -> showSettings=true
+                            opensVideoPanel -> showVideoSettings=true
+                            startPoint.y>h*.72f && total.y < -60f -> showColors=true
+                            startPoint.y<h*.22f && total.y>60f -> showSettings=true
                         }
                     }
                 }
@@ -225,7 +260,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=18.dp).size(76.dp).pointerInput(recording) {
                 detectTapGestures(onTap={ if(recording){engine.stopVideo();recording=false;captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)}else captureWithOptionalTimer(false) },onLongPress={ if(!recording) captureWithOptionalTimer(true) })
             },Alignment.Center) {
-                Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon),contentDescription=stringResource(com.lumicat.app.R.string.app_name),modifier=Modifier.fillMaxSize())
+                Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription=stringResource(com.lumicat.app.R.string.app_name),modifier=Modifier.fillMaxSize())
                 if(recording) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(12.dp).background(Color.Red,CircleShape).border(1.dp,Color.White,CircleShape))
             }
         }
@@ -341,7 +376,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         }
         if(showOutputButton && !recording && !captureInProgress) Button(onClick={showOutputButton=false;activity.openOutput(outputKind)},modifier=Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end=14.dp,bottom=94.dp)) { Icon(Icons.Default.FolderOpen,null); Spacer(Modifier.width(6.dp)); Text(stringResource(com.lumicat.app.R.string.output_folder)) }
-        if(showDonation) Box(Modifier.fillMaxSize().background(Color(0xF5100B20)),Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp),modifier=Modifier.padding(28.dp)) { Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon),contentDescription="lumiCat icon",modifier=Modifier.size(112.dp)); Text("lumiCat",fontSize=30.sp,fontWeight=FontWeight.ExtraBold,color=Color.White); Text(stringResource(com.lumicat.app.R.string.made_with_love),color=Color.White); Text("pointtech91@gmail.com",color=Color(0xFFB9A8D8)); Button(onClick={activity.donate()}) { Text(stringResource(com.lumicat.app.R.string.buy_coffee),fontWeight=FontWeight.Bold) }; Text(stringResource(com.lumicat.app.R.string.donation_thanks),color=Color.White.copy(.8f)); Text(stringResource(com.lumicat.app.R.string.camera_starting),color=Color.White.copy(.65f),fontSize=12.sp) } }
+        if(showDonation) Box(Modifier.fillMaxSize().background(Color(0xF5100B20)),Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp),modifier=Modifier.padding(28.dp)) { Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription="lumiCat icon",modifier=Modifier.size(112.dp)); Text("lumiCat",fontSize=30.sp,fontWeight=FontWeight.ExtraBold,color=Color.White); Text(stringResource(com.lumicat.app.R.string.made_with_love),color=Color.White); Text("pointtech91@gmail.com",color=Color(0xFFB9A8D8)); Button(onClick={activity.donate()}) { Text(stringResource(com.lumicat.app.R.string.buy_coffee),fontWeight=FontWeight.Bold) }; Text(stringResource(com.lumicat.app.R.string.donation_thanks),color=Color.White.copy(.8f)); Text(stringResource(com.lumicat.app.R.string.camera_starting),color=Color.White.copy(.65f),fontSize=12.sp) } }
         if(showHelp) AlertDialog(onDismissRequest={showHelp=false},confirmButton={TextButton(onClick={showHelp=false}){Text(stringResource(com.lumicat.app.R.string.close))}},title={Text(stringResource(com.lumicat.app.R.string.how_to_shoot))},text={Text(stringResource(com.lumicat.app.R.string.help_text))})
         if(showAbout) AlertDialog(
             onDismissRequest={showAbout=false},
@@ -349,7 +384,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             title={Text(stringResource(com.lumicat.app.R.string.app_name),fontWeight=FontWeight.Bold)},
             text={
                 Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.fillMaxWidth()) {
-                    Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon),contentDescription=stringResource(com.lumicat.app.R.string.app_name),modifier=Modifier.size(92.dp))
+                    Image(painter=painterResource(com.lumicat.app.R.drawable.lumicat_icon_neon),contentDescription=stringResource(com.lumicat.app.R.string.app_name),modifier=Modifier.size(92.dp))
                     Text(stringResource(com.lumicat.app.R.string.about_version,activity.appVersionName(),activity.appBuildNumber()),fontWeight=FontWeight.SemiBold)
                     Text(stringResource(com.lumicat.app.R.string.about_rights),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                     TextButton(onClick={activity.email()}) { Text("pointtech91@gmail.com") }
