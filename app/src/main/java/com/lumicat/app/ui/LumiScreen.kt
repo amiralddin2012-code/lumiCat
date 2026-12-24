@@ -181,23 +181,25 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             }
         })
         // Camera preview: computed to occupy 7% of available screen area, 9:16 portrait.
-        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).absoluteOffset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.pointerInput(Unit) { detectDragGestures(onDrag = { change, dragAmount ->
-            val maxX=(sw-previewW).toPx()/2f
-            val minY=(-58).dp.toPx()
-            val maxY=(sh-previewH-58.dp).toPx()
-            previewOffset=Offset(
-                (previewOffset.x+dragAmount.x).coerceIn(-maxX,maxX),
-                (previewOffset.y+dragAmount.y).coerceIn(minY,maxY)
-            )
-            change.consume()
-        }) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top=58.dp).absoluteOffset { androidx.compose.ui.unit.IntOffset(previewOffset.x.roundToInt(),previewOffset.y.roundToInt()) }.size(previewW,previewH).clip(RoundedCornerShape(16.dp)).border(2.dp,Color.White.copy(.85f),RoundedCornerShape(16.dp))) {
             AndroidView(factory={ ctx -> PreviewView(ctx).apply { layoutParams=ViewGroup.LayoutParams(-1,-1); scaleType=PreviewView.ScaleType.FILL_CENTER; implementationMode=PreviewView.ImplementationMode.COMPATIBLE; previewRef=Preview.Builder().build().also { it.setSurfaceProvider(surfaceProvider) } } }, modifier=Modifier.fillMaxSize(), update={ view ->
                 if(previewRef==null) previewRef=Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
                 view.scaleX=if(pref.mirror && engine.isFront()) -1f else 1f
             })
             if(pref.grid) Canvas(Modifier.fillMaxSize()) { val c=Color.White.copy(.6f); drawLine(c,Offset(size.width/3,0f),Offset(size.width/3,size.height),1.dp.toPx()); drawLine(c,Offset(size.width*2/3,0f),Offset(size.width*2/3,size.height),1.dp.toPx()); drawLine(c,Offset(0f,size.height/3),Offset(size.width,size.height/3),1.dp.toPx()); drawLine(c,Offset(0f,size.height*2/3),Offset(size.width,size.height*2/3),1.dp.toPx()) }
             if(!cameraReady) Box(Modifier.fillMaxSize().background(Color.Black.copy(.35f)),Alignment.Center) { if(cameraGranted) CircularProgressIndicator(color=Color.White,strokeWidth=2.dp,modifier=Modifier.size(24.dp)) else Icon(Icons.Default.NoPhotography,null,tint=Color.White) }
-            Box(Modifier.fillMaxSize().clickable { previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } } })
+            Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                detectDragGestures(onDrag={ change,dragAmount ->
+                    val maxX=(sw-previewW).toPx()/2f
+                    val minY=(-58).dp.toPx()
+                    val maxY=(sh-previewH-58.dp).toPx()
+                    previewOffset=Offset(
+                        (previewOffset.x+dragAmount.x).coerceIn(-maxX,maxX),
+                        (previewOffset.y+dragAmount.y).coerceIn(minY,maxY)
+                    )
+                    change.consume()
+                })
+            }.clickable { previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } } })
         }
         // The shutter is visible only in button mode; swipe mode uses horizontal gestures instead.
         if(pref.captureMode=="button") {
