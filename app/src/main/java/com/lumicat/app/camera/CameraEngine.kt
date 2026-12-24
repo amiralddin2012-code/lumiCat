@@ -58,7 +58,7 @@ class CameraEngine(private val context: Context, private val owner: LifecycleOwn
     }
 
     fun startVideo(audioEnabled: Boolean = false, onResult: (Boolean, String?) -> Unit) {
-        val video = videoCapture ?: return onResult(false, "Camera is not ready")
+        val video = videoCapture ?: return onResult(false, context.getString(com.lumicat.app.R.string.camera_not_ready))
         if (recording != null) return
         val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, "lumiCat_${stamp()}.mp4"); put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4"); if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/lumiCat") }
         val options = MediaStoreOutputOptions.Builder(context.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
