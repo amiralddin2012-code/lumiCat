@@ -134,7 +134,19 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
         if (cameraGranted && p!=null) engine.bind(p,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg }
     }
     LaunchedEffect(recording, pref.maxRecordSeconds) {
-        if(recording && pref.maxRecordSeconds > 0) { seconds=0; while(recording && seconds < pref.maxRecordSeconds) { delay(1000); seconds++ }; if(recording && seconds >= pref.maxRecordSeconds) { engine.stopVideo(); recording=false } }
+        if (recording) {
+            seconds = 0
+            while (recording) {
+                delay(1000)
+                if (recording) {
+                    seconds++
+                    if (pref.maxRecordSeconds > 0 && seconds >= pref.maxRecordSeconds) {
+                        engine.stopVideo()
+                        recording = false
+                    }
+                }
+            }
+        }
     }
     DisposableEffect(Unit) { onDispose { engine.stopVideo(); activity.restoreBrightness() } }
 
@@ -230,12 +242,12 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                                 captureStatus=context.getString(com.lumicat.app.R.string.video_stopping)
                             }
                             !recording && bottomEnd &&
-                                ((startsCenter && endPoint.x>=w*.68f && endPoint.y>startPoint.y+18f) ||
-                                 (bottomStart && startPoint.x<w*.48f && total.x>65f)) ->
-                                captureWithOptionalTimer(false)
-                            !recording && bottomEnd &&
                                 ((startsCenter && endPoint.x<=w*.32f && endPoint.y>startPoint.y+18f) ||
                                  (bottomStart && startPoint.x>w*.52f && total.x < -65f)) ->
+                                captureWithOptionalTimer(false)
+                            !recording && bottomEnd &&
+                                ((startsCenter && endPoint.x>=w*.68f && endPoint.y>startPoint.y+18f) ||
+                                 (bottomStart && startPoint.x<w*.48f && total.x>65f)) ->
                                 captureWithOptionalTimer(true)
                             opensVideoPanel -> showVideoSettings=true
                             startPoint.y>h*.72f && total.y < -60f -> showColors=true
