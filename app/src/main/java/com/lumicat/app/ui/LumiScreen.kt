@@ -202,7 +202,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
                             startsRight && total.x < -65f &&
                                 endPoint.x in (size.width*.20f)..(size.width*.72f) &&
                                 endPoint.y >= previewTop+previewH.toPx()+8.dp.toPx() &&
-                                endPoint.y <= size.height*.48f -> showVideoSettings=true
+                                endPoint.y <= size.height*.68f -> showVideoSettings=true
                             startPoint.y>size.height*.72f && total.y < -60f -> showColors=true
                             startPoint.y<size.height*.22f && total.y>60f -> showSettings=true
                         }
@@ -218,7 +218,7 @@ fun LumiScreen(activity: MainActivity, prefs: Preferences, cameraGranted:Boolean
             })
             if(pref.grid) Canvas(Modifier.fillMaxSize()) { val c=Color.White.copy(.6f); drawLine(c,Offset(size.width/3,0f),Offset(size.width/3,size.height),1.dp.toPx()); drawLine(c,Offset(size.width*2/3,0f),Offset(size.width*2/3,size.height),1.dp.toPx()); drawLine(c,Offset(0f,size.height/3),Offset(size.width,size.height/3),1.dp.toPx()); drawLine(c,Offset(0f,size.height*2/3),Offset(size.width,size.height*2/3),1.dp.toPx()) }
             if(!cameraReady) Box(Modifier.fillMaxSize().background(Color.Black.copy(.35f)),Alignment.Center) { if(cameraGranted) CircularProgressIndicator(color=Color.White,strokeWidth=2.dp,modifier=Modifier.size(24.dp)) else Icon(Icons.Default.NoPhotography,null,tint=Color.White) }
-            Box(Modifier.fillMaxSize().clickable { previewRef?.let { engine.toggleCamera(it,pref.quality,pref.aspectRatio) { ok,msg -> cameraReady=ok; cameraError=msg } } })
+            Box(Modifier.fillMaxSize())
         }
         // The shutter is visible only in button mode; swipe mode uses horizontal gestures instead.
         if(pref.captureMode=="button") {
