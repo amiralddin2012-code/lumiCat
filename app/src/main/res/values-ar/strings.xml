@@ -20,4 +20,6 @@
 <string name="video_starting">جارٍ بدء تسجيل الفيديو…</string>
 <string name="video_stopping">جارٍ إيقاف تسجيل الفيديو…</string>
 <string name="recording_elapsed">تسجيل · %1$d ث</string>
+<string name="camera_settings">ضبط الكاميرا</string>
+<string name="video_settings">ضبط الفيديو</string>
 </resources>
